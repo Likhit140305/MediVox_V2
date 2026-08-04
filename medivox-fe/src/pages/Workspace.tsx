@@ -633,7 +633,7 @@ function AdminConsole({ user, hasMultiRole, currentView, onSwitchView }: { user:
 
         <Route path="calendar" element={
           <div className="max-w-6xl">
-            <CalendarView showBookButton={false} />
+            <CalendarView showBookButton={false} user={user} />
           </div>
         } />
 
@@ -1414,7 +1414,7 @@ function DoctorWorkspace({ user, hasMultiRole, currentView, onSwitchView }: { us
 
         <Route path="calendar" element={
           <div className="max-w-6xl">
-            <CalendarView showBookButton={false} onMarkOver={handleMarkOver} />
+            <CalendarView showBookButton={false} onMarkOver={handleMarkOver} user={user} />
           </div>
         } />
 
