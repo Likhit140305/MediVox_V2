@@ -1,0 +1,174 @@
+import { X } from 'lucide-react'
+import { useUIStore } from '../store/uistore'
+import { Button } from './ui/Button'
+import { Card } from './ui/Card'
+import { useEffect, useState } from 'react'
+import { api } from '../lib/api'
+
+export default function PatientDrawer() {
+  const { selectedPatient, setSelectedPatientId } = useUIStore()
+  const [patientData, setPatientData] = useState<any>(null)
+
+  // Fetch patient details when selectedPatient changes
+  useEffect(() => {
+    if (!selectedPatient) {
+      setPatientData(null)
+      return
+    }
+    // If we already have data for this ID, we can skip fetching (optional)
+    // For simplicity, we always fetch when selectedPatient changes
+    const fetchPatient = async () => {
+      try {
+        const res = await api.get(`/api/v1/patients/${selectedPatient.id}/`)
+        setPatientData(res.data)
+      } catch (err: any) {
+        console.error('Failed to fetch patient', err)
+      }
+    }
+    fetchPatient()
+  }, [selectedPatient]) // only depend on selectedPatient
+
+  if (!selectedPatient) return null
+
+  const patient = patientData ?? selectedPatient
+
+  return (
+    <div className="fixed inset-0 z-50 flex justify-end">
+      <button
+        aria-label="Close patient drawer"
+        className="absolute inset-0 bg-slate-900/20"
+        onClick={() => setSelectedPatientId(null)}
+      />
+      <section className="relative flex h-full w-full max-w-lg flex-col overflow-y-auto border-l border-slate-200 bg-white p-6 shadow-2xl animate-drawer-in">
+        <div className="flex items-start justify-between border-b border-slate-100 pb-4">
+          <div>
+            <h2 className="text-xl font-bold">{patient.full_name}</h2>
+            <p className="text-sm text-slate-500">
+              {patient.date_of_birth ? (
+                `${calculateAge(patient.date_of_birth)} ${
+                  patient.gender === 'male' ? 'M' : patient.gender === 'female' ? 'F' : 'O'
+                }`
+              ) : 'Age unknown'}
+              • {patient.preferred_language}
+            </p>
+            <div className="mt-1.5">
+                {/*<div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
+                  <span className="font-semibold block text-xs text-slate-500 mb-1">ABHA NUMBER</span>
+                  {patient.abha_number ?? '—'}
+                </div>*/}
+            </div>
+          </div>
+          <button
+            aria-label="Close"
+            onClick={() => setSelectedPatientId(null)}
+            className="h-5 w-5 text-slate-400"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <div className="flex flex-wrap gap-2 py-4">
+          <Button variant="primary">Book appointment</Button>
+          <Button>Initiate AI call</Button>
+          <Button>Edit</Button>
+        </div>
+
+        <div className="grid grid-cols-3 gap-3 pb-6">
+          {[['Visits', '--'], ['Doctors', '--'], ['Last visit', '--']].map(
+            ([label, value]) => (
+              <Card key={label} className="p-3 text-center">
+                <span className="text-[10px] font-semibold uppercase text-slate-400">{label}</span>
+                <p className="pt-1 text-lg font-bold">{value}</p>
+              </Card>
+            )
+          )}
+        </div>
+
+        <div className="space-y-6">
+          {/* Placeholder for timelines */}
+          <div className="border-t pt-4">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+              Appointments
+            </h3>
+            <div className="space-y-2">
+              {/* Example entry */}
+              <div className="flex items-start space-x-3">
+                <div className="flex-shrink-0 h-2 w-2 rounded-full bg-blue-500" />
+                <div>
+                  <p className="text-sm font-medium">Doctor</p>
+                  <p className="text-xs text-slate-500">Date • Time</p>
+                </div>
+                <span className="ml-auto px-2 py-0.5 rounded-full text-xs bg-blue-50 text-blue-800">
+                  Status
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="border-t pt-4">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+              Follow-ups
+            </h3>
+            <div className="space-y-2">
+              <div className="flex items-start space-x-3">
+                <div className="flex-shrink-0 h-2 w-2 rounded-full bg-green-500" />
+                <div>
+                  <p className="text-sm font-medium">Follow-up description</p>
+                  <p className="text-xs text-slate-500">Due date</p>
+                </div>
+                <span className="ml-auto px-2 py-0.5 rounded-full text-xs bg-amber-50 text-amber-800">
+                  Status
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="border-t pt-4">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+              Calls
+            </h3>
+            <div className="space-y-2">
+              <div className="flex items-start space-x-3">
+                <div className="flex-shrink-0 h-2 w-2 rounded-full bg-purple-500" />
+                <div>
+                  <p className="text-sm font-medium">Call type</p>
+                  <p className="text-xs text-slate-500">Duration</p>
+                </div>
+                <span className="ml-auto px-2 py-0.5 rounded-full text-xs bg-green-50 text-green-800">
+                  Outcome
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="border-t pt-4">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+              Billing
+            </h3>
+            <div className="space-y-2">
+              <div className="flex items-start space-x-3">
+                <div className="flex-shrink-0 h-2 w-2" />
+                <div>
+                  <p className="text-sm font-medium">Invoice • Description</p>
+                  <p className="text-xs text-slate-500">Amount</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  )
+}
+
+// Helper to calculate age from date string (YYYY-MM-DD)
+function calculateAge(dateString: string): number {
+  const today = new Date()
+  const birth = new Date(dateString)
+  let age = today.getFullYear() - birth.getFullYear()
+  const m = today.getMonth() - birth.getMonth()
+  if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) {
+    age--
+  }
+  return age
+}

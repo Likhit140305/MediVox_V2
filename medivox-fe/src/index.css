@@ -1,0 +1,55 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap');
+@import 'tailwindcss';
+
+:root {
+  --slate-50: #f8fafc;
+  --slate-100: #f1f5f9;
+  --slate-200: #e2e8f0;
+  --slate-500: #64748b;
+  --slate-900: #0f172a;
+  --success-bg: #f0fdf4;
+  --success-border: #bbf7d0;
+  --success-text: #15803d;
+  --info-bg: #eff6ff;
+  --warning-bg: #fffbeb;
+  --danger-bg: #fef2f2;
+  --landing-bg: #080d17;
+  --landing-card: #0f1623;
+  --landing-text: #f0f2f5;
+  --landing-muted: #94a3b8;
+  --landing-accent: #34d399;
+  --console-bg: #f8fafc;
+  --console-text: #0f172a;
+}
+
+* {
+  box-sizing: border-box;
+}
+button, a, select, input, textarea { min-height: 2.75rem; }
+button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid #059669; outline-offset: 2px; }
+
+body {
+  margin: 0;
+  font-family: 'DM Sans', system-ui, sans-serif;
+  color: var(--console-text);
+  background: var(--console-bg);
+}
+
+#root {
+  min-height: 100vh;
+}
+
+.font-serif-display {
+  font-family: 'Instrument Serif', Georgia, serif;
+}
+
+.dot-grid {
+  background-image: radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.04) 1px, transparent 0);
+  background-size: 40px 40px;
+}
+
+.btn-transition { transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1); }
+@keyframes callPulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .4; transform: scale(.95); } }
+@keyframes drawerIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+.animate-call-pulse { animation: callPulse 2s infinite ease-in-out; }
+.animate-drawer-in { animation: drawerIn 180ms ease-out; }
