@@ -394,6 +394,22 @@ function AdminConsole({ user, hasMultiRole, currentView, onSwitchView }: { user:
     void load()
   }, [])
 
+  const updateConfigValue = (key: string, value: unknown) => {
+    setClinicConfig(prev => prev ? { ...prev, [key]: value } : prev)
+  }
+
+  const saveConfig = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!clinicConfig) return
+    try {
+      await api.patch('/clinics/configuration/', clinicConfig)
+      showStatus('Configuration saved successfully.')
+      await load()
+    } catch {
+      showStatus('Failed to save configuration.')
+    }
+  }
+
   const sendInvite = async (event: FormEvent) => {
     event.preventDefault()
     try {
@@ -672,19 +688,83 @@ function AdminConsole({ user, hasMultiRole, currentView, onSwitchView }: { user:
           <div className="grid gap-6 xl:grid-cols-[1.35fr_0.95fr]">
             <div className="space-y-6">
               <Card className="space-y-4 p-5" id="configuration">
-                <h3 className="text-lg font-semibold text-slate-950">Clinic configuration</h3>
-                <div className="grid gap-3 md:grid-cols-2">
-                  {clinicConfig ? Object.entries(clinicConfig).slice(0, 8).map(([key, value]) => {
-                    let displayValue = String(value)
-                    if (key === 'timezone' && displayValue === 'UTC') displayValue = 'Indian (IST)'
-                    return (
-                      <div key={key} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">{key.replace(/_/g, ' ')}</p>
-                        <p className="mt-1 text-sm font-medium text-slate-900">{displayValue}</p>
-                      </div>
-                    )
-                  }) : <p className="text-sm text-slate-500">Loading configuration...</p>}
+                <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+                  <div>
+                    <h3 className="text-lg font-semibold text-slate-950">Clinic configuration</h3>
+                    <p className="text-sm text-slate-500">Manage global AI and workflow settings.</p>
+                  </div>
                 </div>
+
+                {clinicConfig ? (
+                  <form onSubmit={saveConfig} className="space-y-6">
+                    <div className="grid gap-6 md:grid-cols-2">
+                      {/* Toggles */}
+                      <div className="space-y-4">
+                        <h4 className="text-sm font-semibold text-slate-900 uppercase tracking-wider">Features</h4>
+                        
+                        <label className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 p-4 transition-colors hover:bg-slate-100 cursor-pointer">
+                          <div>
+                            <p className="text-sm font-medium text-slate-900">Enable AI Features</p>
+                            <p className="text-xs text-slate-500">Core AI functionalities</p>
+                          </div>
+                          <input type="checkbox" className="h-5 w-5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-600" checked={Boolean(clinicConfig.ai_enabled)} onChange={(e) => updateConfigValue('ai_enabled', e.target.checked)} />
+                        </label>
+                        
+                        <label className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 p-4 transition-colors hover:bg-slate-100 cursor-pointer">
+                          <div>
+                            <p className="text-sm font-medium text-slate-900">AI Voice Calling</p>
+                            <p className="text-xs text-slate-500">Automated patient outreach</p>
+                          </div>
+                          <input type="checkbox" className="h-5 w-5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-600" checked={Boolean(clinicConfig.ai_voice_enabled)} onChange={(e) => updateConfigValue('ai_voice_enabled', e.target.checked)} />
+                        </label>
+                        
+                        <label className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 p-4 transition-colors hover:bg-slate-100 cursor-pointer">
+                          <div>
+                            <p className="text-sm font-medium text-slate-900">AI Transcripts</p>
+                            <p className="text-xs text-slate-500">Consultation speech-to-text</p>
+                          </div>
+                          <input type="checkbox" className="h-5 w-5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-600" checked={Boolean(clinicConfig.ai_transcription_enabled)} onChange={(e) => updateConfigValue('ai_transcription_enabled', e.target.checked)} />
+                        </label>
+                      </div>
+
+                      {/* Inputs */}
+                      <div className="space-y-4">
+                        <h4 className="text-sm font-semibold text-slate-900 uppercase tracking-wider">Preferences</h4>
+                        
+                        <div>
+                          <label className="mb-1.5 block text-sm font-medium text-slate-700">AI Default Language</label>
+                          <select className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" value={String(clinicConfig.ai_default_language || 'en')} onChange={(e) => updateConfigValue('ai_default_language', e.target.value)}>
+                            <option value="en">English</option>
+                            <option value="hi">Hindi</option>
+                            <option value="es">Spanish</option>
+                            <option value="fr">French</option>
+                          </select>
+                        </div>
+                        
+                        <div>
+                          <label className="mb-1.5 block text-sm font-medium text-slate-700">Consultation Minutes (Default)</label>
+                          <input type="number" min="5" max="120" step="5" className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" value={Number(clinicConfig.default_consultation_minutes || 15)} onChange={(e) => updateConfigValue('default_consultation_minutes', parseInt(e.target.value, 10))} />
+                        </div>
+                        
+                        <div>
+                          <label className="mb-1.5 block text-sm font-medium text-slate-700">Timezone</label>
+                          <select className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" value={String(clinicConfig.timezone || 'UTC')} onChange={(e) => updateConfigValue('timezone', e.target.value)}>
+                            <option value="UTC">UTC</option>
+                            <option value="Asia/Kolkata">Indian (IST)</option>
+                            <option value="America/New_York">Eastern (EST)</option>
+                            <option value="Europe/London">London (GMT)</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex justify-end border-t border-slate-100 pt-5">
+                      <Button variant="primary" type="submit">Save Changes</Button>
+                    </div>
+                  </form>
+                ) : (
+                  <p className="text-sm text-slate-500">Loading configuration...</p>
+                )}
               </Card>
             </div>
             <div className="space-y-6">
