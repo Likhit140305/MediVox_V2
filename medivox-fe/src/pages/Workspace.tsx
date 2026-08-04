@@ -2,6 +2,15 @@ import { useEffect, useRef, useMemo, useState, type FormEvent, type ReactNode } 
 import { Link, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { ArrowRight, CalendarDays, ClipboardList, Clock3, Edit2, RefreshCw, Shield, Sparkles, Users } from 'lucide-react'
 
+import teamIcon from '../../icons/team-svgrepo-com.svg'
+import calendarIcon from '../../icons/calendar-alt-svgrepo-com.svg'
+import patientsIcon from '../../icons/medical-medicine-health-3-svgrepo-com.svg'
+import upgradeIcon from '../../icons/upgrade-svgrepo-com.svg'
+import reportsIcon from '../../icons/analysis-chart-data-document-report-statistic-svgrepo-com.svg'
+import configIcon from '../../icons/configuration-svgrepo-com.svg'
+import settingsIcon from '../../icons/settings-svgrepo-com.svg'
+import waitIcon from '../../icons/wait-svgrepo-com.svg'
+
 import { api } from '../lib/api'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
@@ -456,13 +465,13 @@ function AdminConsole({ user, hasMultiRole, currentView, onSwitchView }: { user:
       eyebrow="Clinic setup, invites, billing, configuration, and reports live here."
       accent="from-slate-950 via-slate-800 to-emerald-700"
       nav={[
-        { label: 'Team and invites', href: '/app/team', icon: <Users className="h-4 w-4" /> },
-        { label: 'Calendar', href: '/app/calendar', icon: <CalendarDays className="h-4 w-4" /> },
-        { label: 'Patients', href: '/app/patients', icon: <Users className="h-4 w-4" /> },
-        { label: 'Billing and upgrade', href: '/app/billing', icon: <Sparkles className="h-4 w-4" /> },
-        { label: 'Reports', href: '/app/reports', icon: <ClipboardList className="h-4 w-4" /> },
-        { label: 'Configuration', href: '/app/configuration', icon: <Shield className="h-4 w-4" /> },
-        { label: 'AI Settings', href: '/app/ai-settings', icon: <Shield className="h-4 w-4" /> },
+        { label: 'Team and invites', href: '/app/team', icon: <img src={teamIcon} alt="Team" className="h-4 w-4 opacity-70" /> },
+        { label: 'Calendar', href: '/app/calendar', icon: <img src={calendarIcon} alt="Calendar" className="h-4 w-4 opacity-70" /> },
+        { label: 'Patients', href: '/app/patients', icon: <img src={patientsIcon} alt="Patients" className="h-4 w-4 opacity-70" /> },
+        { label: 'Billing and upgrade', href: '/app/billing', icon: <img src={upgradeIcon} alt="Billing" className="h-4 w-4 opacity-70" /> },
+        { label: 'Reports', href: '/app/reports', icon: <img src={reportsIcon} alt="Reports" className="h-4 w-4 opacity-70" /> },
+        { label: 'Configuration', href: '/app/configuration', icon: <img src={configIcon} alt="Configuration" className="h-4 w-4 opacity-70" /> },
+        { label: 'AI Settings', href: '/app/ai-settings', icon: <img src={settingsIcon} alt="AI Settings" className="h-4 w-4 opacity-70" /> },
       ]}
       hasMultiRole={hasMultiRole}
       currentView={currentView}
@@ -1002,10 +1011,10 @@ function ReceptionDesk({ user, hasMultiRole, currentView, onSwitchView }: { user
       title="Reception Desk"
       accent="from-cyan-950 via-slate-900 to-teal-700"
       nav={[
-        { label: 'Patient directory', href: '/app/patients', icon: <Users className="h-4 w-4" /> },
-        { label: 'Booking', href: '/app/booking', icon: <CalendarDays className="h-4 w-4" /> },
-        { label: 'Live queue', href: '/app/queue', icon: <Clock3 className="h-4 w-4" /> },
-        { label: 'Follow-ups', href: '/app/followups', icon: <ClipboardList className="h-4 w-4" /> },
+        { label: 'Patient directory', href: '/app/patients', icon: <img src={patientsIcon} alt="Patient directory" className="h-4 w-4 opacity-70" /> },
+        { label: 'Booking', href: '/app/booking', icon: <img src={calendarIcon} alt="Booking" className="h-4 w-4 opacity-70" /> },
+        { label: 'Live queue', href: '/app/queue', icon: <img src={waitIcon} alt="Live queue" className="h-4 w-4 opacity-70" /> },
+        { label: 'Follow-ups', href: '/app/followups', icon: <img src={reportsIcon} alt="Follow-ups" className="h-4 w-4 opacity-70" /> },
       ]}
       hasMultiRole={hasMultiRole}
       currentView={currentView}
@@ -1377,11 +1386,11 @@ function DoctorWorkspace({ user, hasMultiRole, currentView, onSwitchView }: { us
       eyebrow="Today’s calendar, personal queue, patient charts, and AI history are grouped here."
       accent="from-indigo-950 via-slate-900 to-sky-700"
       nav={[
-        { label: 'Calendar', href: '/app/calendar', icon: <CalendarDays className="h-4 w-4" /> },
-        { label: 'Personal queue', href: '/app/queue', icon: <Clock3 className="h-4 w-4" /> },
-        { label: 'Patient chart', href: '/app/patients', icon: <Users className="h-4 w-4" /> },
+        { label: 'Calendar', href: '/app/calendar', icon: <img src={calendarIcon} alt="Calendar" className="h-4 w-4 opacity-70" /> },
+        { label: 'Personal queue', href: '/app/queue', icon: <img src={waitIcon} alt="Personal queue" className="h-4 w-4 opacity-70" /> },
+        { label: 'Patient chart', href: '/app/patients', icon: <img src={patientsIcon} alt="Patient chart" className="h-4 w-4 opacity-70" /> },
         { label: 'AI summaries', href: '/app/ai', icon: <Sparkles className="h-4 w-4" /> },
-        { label: 'Settings', href: '/app/settings', icon: <Shield className="h-4 w-4" /> },
+        { label: 'Settings', href: '/app/settings', icon: <img src={settingsIcon} alt="Settings" className="h-4 w-4 opacity-70" /> },
       ]}
       hasMultiRole={hasMultiRole}
       currentView={currentView}
