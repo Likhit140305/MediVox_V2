@@ -40,10 +40,10 @@ export default function AccountMenu({ userName, userEmail, userRole, align = 'ri
   }
 
   const getDropdownClasses = () => {
-    const base = "absolute z-50 w-64 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl"
+    const base = "absolute z-50 w-full rounded-xl border border-slate-200 bg-white p-2 shadow-xl"
     switch (align) {
       case 'top':
-        return `${base} bottom-full left-0 mb-2`
+        return `${base} bottom-full left-0 mb-1`
       case 'left':
         return `${base} top-full left-0 mt-2`
       case 'right':
@@ -56,13 +56,13 @@ export default function AccountMenu({ userName, userEmail, userRole, align = 'ri
     <div className="relative" ref={menuRef}>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-2 pr-4 text-sm transition hover:bg-slate-100"
+        className="flex w-full items-center gap-3 px-4 py-3 text-sm transition hover:bg-slate-50"
       >
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-white">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-sm font-bold text-white">
           {userName.slice(0, 1).toUpperCase()}
         </div>
-        <div className="min-w-0 text-left">
-          <p className="truncate font-semibold text-slate-900">{userName}</p>
+        <div className="min-w-0 flex-1 text-left">
+          <p className="truncate text-sm font-semibold text-slate-900">{userName}</p>
           <p className="truncate text-xs text-slate-500">{userRole ? userRole.replace('_', ' ') : 'Account'}</p>
         </div>
       </button>

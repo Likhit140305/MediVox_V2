@@ -231,59 +231,81 @@ function WorkspaceShell({
 }) {
   const location = useLocation()
   return (
-    <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,_rgba(16,185,129,0.08),_transparent_28%),linear-gradient(180deg,_#f8fafc_0%,_#eef2f7_100%)] text-slate-900">
-      <div className="grid min-h-screen lg:grid-cols-[288px_1fr]">
-        <aside className="border-b border-slate-200 bg-white/90 p-4 backdrop-blur lg:border-b-0 lg:border-r lg:border-slate-200">
-          <div className={`rounded-3xl border border-slate-200 bg-gradient-to-br ${accent} p-5 text-white shadow-xl`}>
-            <p className="text-xs font-semibold uppercase tracking-[0.35em] text-white/70">Medivox</p>
-            <h1 className="mt-3 text-2xl font-semibold tracking-tight">{title}</h1>
-            <p className="mt-2 text-sm text-white/80">{eyebrow}</p>
-            <div className="mt-5 rounded-2xl bg-white/10 p-3 text-sm">
-              <p className="font-medium">{user.full_name}</p>
-              <p className="text-white/75">{user.clinic_name ?? 'No clinic assigned'}</p>
+    <div className="min-h-screen bg-slate-50 text-slate-900">
+      <div className="grid min-h-screen lg:grid-cols-[256px_1fr]">
+
+        {/* ── Sidebar ─────────────────────────────────────────── */}
+        <aside className="sticky top-0 h-screen flex flex-col border-b border-slate-200 bg-white lg:border-b-0 lg:border-r lg:border-slate-200">
+
+          {/* Branding header — small, clean */}
+          <div className="flex items-center gap-3 border-b border-slate-100 px-4 py-4">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-900 text-sm font-bold text-white">
+              M
+            </div>
+            <div>
+              <p className="text-sm font-bold leading-none text-slate-900">Medivox</p>
+              <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                {title}
+              </p>
             </div>
           </div>
 
-          <nav className="mt-5 space-y-2">
+          {/* Nav links — grow to fill space */}
+          <nav className="flex-1 space-y-1 overflow-y-auto p-3">
             {nav.map((item) => {
               const isActive = item.href ? location.pathname === item.href : false
               return item.href ? (
-                <Link key={item.label} to={item.href} className={`flex items-center gap-3 rounded-2xl border px-4 py-3 text-sm font-medium transition ${isActive ? 'border-emerald-300 bg-emerald-50 text-emerald-900' : 'border-transparent text-slate-700 hover:border-slate-200 hover:bg-slate-50'}`}>
-                  <span className={isActive ? "text-emerald-600" : "text-slate-400"}>{item.icon}</span>
-                  <span>{item.label}</span>
+                <Link
+                  key={item.label}
+                  to={item.href}
+                  className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                    isActive
+                      ? 'bg-slate-100 text-slate-900'
+                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                  }`}
+                >
+                  <span className={`h-4 w-4 ${isActive ? 'text-slate-700' : 'text-slate-400'}`}>
+                    {item.icon}
+                  </span>
+                  {item.label}
                 </Link>
               ) : (
-                <button key={item.label} type="button" onClick={item.onClick} className="flex w-full items-center gap-3 rounded-2xl border border-transparent px-4 py-3 text-left text-sm font-medium text-slate-700 transition hover:border-slate-200 hover:bg-slate-50">
-                  <span className="text-slate-400">{item.icon}</span>
-                  <span>{item.label}</span>
+                <button
+                  key={item.label}
+                  type="button"
+                  onClick={item.onClick}
+                  className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+                >
+                  <span className="h-4 w-4 text-slate-400">{item.icon}</span>
+                  {item.label}
                 </button>
               )
             })}
           </nav>
 
-          <div className="mt-5">
-            <AccountMenu userName={user.full_name} userEmail={user.email} userRole={user.role} align="top" hasMultiRole={hasMultiRole} currentView={currentView} onSwitchView={onSwitchView} />
+          {/* User profile strip — full width, pinned to bottom */}
+          <div className="border-t border-slate-100">
+            <AccountMenu
+              userName={user.full_name}
+              userEmail={user.email}
+              userRole={user.role}
+              align="top"
+              hasMultiRole={hasMultiRole}
+              currentView={currentView}
+              onSwitchView={onSwitchView}
+            />
           </div>
         </aside>
 
+        {/* ── Main content ─────────────────────────────────────── */}
         <main className="space-y-6 p-4 md:p-6 lg:p-8">
-          <div className="flex flex-col gap-3 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm md:flex-row md:items-center md:justify-between">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-400">Role workspace</p>
-              <h2 className="mt-1 text-3xl font-semibold tracking-tight text-slate-950">{title}</h2>
-              <p className="mt-1 text-sm text-slate-500">Every action on this screen calls an API your role is allowed to use.</p>
-            </div>
-            <div className="flex items-center gap-2 text-sm text-slate-500">
-              <Shield className="h-4 w-4 text-emerald-600" />
-              Verified session for {user.role.replace('_', ' ')}
-            </div>
-          </div>
           {children}
         </main>
       </div>
     </div>
   )
 }
+
 
 function StatPill({ label, value, to }: { label: string; value: string; to?: string }) {
   const content = (
@@ -428,7 +450,6 @@ function AdminConsole({ user, hasMultiRole, currentView, onSwitchView }: { user:
       hasMultiRole={hasMultiRole}
       currentView={currentView}
       onSwitchView={onSwitchView}
-    >
       {status && (
         <div
           className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 transition-opacity duration-700"
@@ -441,136 +462,140 @@ function AdminConsole({ user, hasMultiRole, currentView, onSwitchView }: { user:
         <Route path="/" element={<Navigate to="team" replace />} />
 
         <Route path="team" element={
-          <div className="grid gap-6 xl:grid-cols-[1.35fr_0.95fr]">
-            <div className="space-y-6">
-              <Card className="grid gap-4 p-5 md:grid-cols-4">
-                <StatPill label="Clinic" value={subscription?.clinic_name ?? user.clinic_name ?? '—'} to="/app/settings" />
-                <StatPill label="Plan" value={subscription?.plan ?? team?.plan ?? 'trial'} to="/app/billing" />
-                <StatPill label="Members" value={String(team?.members.length ?? 0)} to="/app/team" />
-                <StatPill label="Reports" value={String(reports.templates.length)} to="/app/reports" />
-              </Card>
+          <div className="grid gap-6">
+            <Card className="grid gap-4 p-5 md:grid-cols-4">
+              <StatPill label="Clinic" value={subscription?.clinic_name ?? user.clinic_name ?? '—'} to="/app/settings" />
+              <StatPill label="Plan" value={subscription?.plan ?? team?.plan ?? 'trial'} to="/app/billing" />
+              <StatPill label="Members" value={String(team?.members.length ?? 0)} to="/app/team" />
+              <StatPill label="Reports" value={String(reports.templates.length)} to="/app/reports" />
+            </Card>
 
-              <Card className="space-y-4 p-5" id="team">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="text-lg font-semibold text-slate-950">Team and invites</h3>
-                    <p className="text-sm text-slate-500">Active users, pending invites, and seat usage by role.</p>
+            <div className="grid gap-6 xl:grid-cols-12">
+              
+              {/* Left Column: Role Active Counts (3 cols) */}
+              <div className="space-y-4 xl:col-span-3">
+                <Card className="p-5 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-semibold text-slate-950">Active Roles</h3>
+                    <button type="button" onClick={() => void load()} className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-50 rounded-lg transition-colors">
+                      <RefreshCw className="h-4 w-4" />
+                    </button>
                   </div>
-                  <button type="button" onClick={() => void load()} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700">
-                    <RefreshCw className="h-4 w-4" /> Refresh
-                  </button>
-                </div>
-                {loading ? <p className="text-sm text-slate-500">Loading team...</p> : null}
-                <div className="grid gap-3 md:grid-cols-3">
                   {team?.seat_usage.map((entry) => (
-                    <div key={entry.role} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                      <p className="text-sm font-semibold text-slate-900">{entry.role_label}</p>
-                      <p className="mt-2 text-2xl font-semibold text-slate-950">{entry.active_users} / {entry.limit}</p>
-                      <p className="text-xs text-slate-500">{entry.active_invites} pending invite{entry.active_invites === 1 ? '' : 's'}</p>
+                    <div key={entry.role} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                      <p className="text-xs font-semibold text-slate-900">{entry.role_label}</p>
+                      <p className="mt-1 text-xl font-semibold text-slate-950">
+                        {entry.active_users} <span className="text-xs font-medium text-slate-500">Active</span>
+                      </p>
                     </div>
                   ))}
-                </div>
-                <div className="overflow-hidden rounded-2xl border border-slate-200">
-                  <table className="w-full text-left text-sm">
-                    <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
-                      <tr>
-                        <th className="px-4 py-3">Member</th>
-                        <th className="px-4 py-3">Role</th>
-                        <th className="px-4 py-3">Status</th>
-                        <th className="px-4 py-3">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 bg-white">
-                      {team?.members.map((member) => (
-                        <tr key={member.id}>
-                          <td className="px-4 py-3">
-                            <p className="font-medium text-slate-900">{member.full_name}</p>
-                            <p className="text-xs text-slate-500">{member.email}</p>
-                          </td>
-                          <td className="px-4 py-3 text-slate-600">
-                            <div className="flex items-center gap-2">
-                              {member.role.replace('_', ' ')}
-                              {member.is_clinic_admin && member.role !== 'clinic_admin' && (
-                                <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">Admin</span>
-                              )}
-                            </div>
-                          </td>
-                          <td className="px-4 py-3 text-slate-600">{member.membership_status ?? 'active'}</td>
-                          <td className="px-4 py-3">
-                            <div className="flex gap-2">
-                              {member.role !== 'clinic_admin' && (
-                                <Button size="sm" variant={member.membership_status === 'active' ? 'secondary' : 'primary'} onClick={() => void toggleMember(member)}>
-                                  {member.membership_status === 'active' ? 'Deactivate' : 'Reactivate'}
-                                </Button>
-                              )}
-                              {member.role === 'doctor' && member.membership_status === 'active' && (
-                                <Button size="sm" variant="secondary" onClick={async () => {
-                                  try {
-                                    await api.post(`/auth/users/${member.id}/toggle-admin/`)
-                                    await load()
-                                  } catch (e) {
-                                    showStatus('Failed to toggle admin rights.')
-                                  }
-                                }}>
-                                  {member.is_clinic_admin ? 'Revoke Admin' : 'Make Admin'}
-                                </Button>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                </Card>
+              </div>
 
-                <div className="mt-8">
-                  <h4 className="mb-3 text-sm font-semibold text-slate-950">Sent Invitations</h4>
-                  <div className="overflow-hidden rounded-2xl border border-slate-200">
-                    <table className="w-full text-left text-sm">
-                      <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
-                        <tr>
-                          <th className="px-4 py-3">Email</th>
-                          <th className="px-4 py-3">Role</th>
-                          <th className="px-4 py-3">Status</th>
-                          <th className="px-4 py-3">Sent</th>
-                        </tr>
-                      </thead>
+              {/* Center Column: Invite & Status (4 cols) */}
+              <div className="space-y-6 xl:col-span-4">
+                <Card className="space-y-4 p-5">
+                  <h3 className="text-lg font-semibold text-slate-950">Invite a teammate</h3>
+                  <form className="space-y-3" onSubmit={sendInvite}>
+                    <input className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" type="email" placeholder="Teammate email" value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} required />
+                    <select className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" value={inviteRole} onChange={(event) => setInviteRole(event.target.value as 'doctor' | 'receptionist')}>
+                      <option value="doctor">Doctor</option>
+                      <option value="receptionist">Receptionist</option>
+                    </select>
+                    <Button variant="primary" type="submit" className="w-full justify-center">Send invite</Button>
+                  </form>
+                </Card>
+
+                {/* Status at the bottom of center */}
+                <Card className="space-y-4 p-5">
+                  <h4 className="text-sm font-semibold text-slate-950">Sent Invitations (Status)</h4>
+                  <div className="overflow-hidden rounded-xl border border-slate-200">
+                    <table className="w-full text-left text-xs">
                       <tbody className="divide-y divide-slate-100 bg-white">
                         {invites.map((invite) => (
                           <tr key={invite.id}>
-                            <td className="px-4 py-3 font-medium text-slate-900">{invite.email}</td>
-                            <td className="px-4 py-3 text-slate-600">{invite.role.replace('_', ' ')}</td>
-                            <td className="px-4 py-3">
-                              <span className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-medium ${invite.status === 'Accepted' ? 'bg-emerald-100 text-emerald-800' : invite.status === 'Pending' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-800'}`}>
+                            <td className="px-3 py-2">
+                              <p className="font-medium text-slate-900 truncate max-w-[150px]" title={invite.email}>{invite.email}</p>
+                              <p className="text-[10px] text-slate-500">{invite.role.replace('_', ' ')} • {formatDate(invite.created_at)}</p>
+                            </td>
+                            <td className="px-3 py-2 text-right">
+                              <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium ${invite.status === 'Accepted' ? 'bg-emerald-100 text-emerald-800' : invite.status === 'Pending' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-800'}`}>
                                 {invite.status}
                               </span>
                             </td>
-                            <td className="px-4 py-3 text-slate-600">{formatDate(invite.created_at)}</td>
                           </tr>
                         ))}
                         {invites.length === 0 && (
                           <tr>
-                            <td colSpan={4} className="px-4 py-6 text-center text-slate-500">No invitations sent yet.</td>
+                            <td colSpan={2} className="px-3 py-4 text-center text-slate-500">No pending invites.</td>
                           </tr>
                         )}
                       </tbody>
                     </table>
                   </div>
-                </div>
-              </Card>
-            </div>
-            <div className="space-y-6">
-              <Card className="space-y-4 p-5">
-                <h3 className="text-lg font-semibold text-slate-950">Invite a teammate</h3>
-                <form className="space-y-3" onSubmit={sendInvite}>
-                  <input className="w-full rounded-xl border border-slate-300 px-3 py-2" type="email" placeholder="Teammate email" value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} required />
-                  <select className="w-full rounded-xl border border-slate-300 px-3 py-2" value={inviteRole} onChange={(event) => setInviteRole(event.target.value as 'doctor' | 'receptionist')}>
-                    <option value="doctor">Doctor</option>
-                    <option value="receptionist">Receptionist</option>
-                  </select>
-                  <Button variant="primary" type="submit" className="w-full justify-center">Send invite</Button>
-                </form>
-              </Card>
+                </Card>
+              </div>
+
+              {/* Right Column: Members List (5 cols) */}
+              <div className="space-y-6 xl:col-span-5">
+                <Card className="space-y-4 p-5 h-full">
+                  <div>
+                    <h3 className="text-lg font-semibold text-slate-950">Team Members</h3>
+                    <p className="text-sm text-slate-500">Active users in your clinic.</p>
+                  </div>
+                  
+                  {loading ? <p className="text-sm text-slate-500">Loading team...</p> : null}
+
+                  <div className="overflow-hidden rounded-xl border border-slate-200">
+                    <table className="w-full text-left text-sm">
+                      <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+                        <tr>
+                          <th className="px-4 py-3">Member</th>
+                          <th className="px-4 py-3">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 bg-white">
+                        {team?.members.map((member) => (
+                          <tr key={member.id}>
+                            <td className="px-4 py-3">
+                              <div className="flex items-center gap-2">
+                                <p className="font-medium text-slate-900">{member.full_name}</p>
+                                {member.is_clinic_admin && (
+                                  <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">Admin</span>
+                                )}
+                              </div>
+                              <p className="text-xs text-slate-500">{member.email}</p>
+                              <p className="text-[10px] uppercase tracking-wider text-slate-400 mt-1">{member.role.replace('_', ' ')} • {member.membership_status ?? 'active'}</p>
+                            </td>
+                            <td className="px-4 py-3 align-top">
+                              <div className="flex flex-col items-end gap-1.5">
+                                {member.role !== 'clinic_admin' && (
+                                  <Button size="sm" variant={member.membership_status === 'active' ? 'secondary' : 'primary'} onClick={() => void toggleMember(member)} className="w-full justify-center text-xs">
+                                    {member.membership_status === 'active' ? 'Deactivate' : 'Reactivate'}
+                                  </Button>
+                                )}
+                                {member.role === 'doctor' && member.membership_status === 'active' && (
+                                  <Button size="sm" variant="secondary" className="w-full justify-center text-xs" onClick={async () => {
+                                    try {
+                                      await api.post(`/auth/users/${member.id}/toggle-admin/`)
+                                      await load()
+                                    } catch (e) {
+                                      showStatus('Failed to toggle admin rights.')
+                                    }
+                                  }}>
+                                    {member.is_clinic_admin ? 'Revoke Admin' : 'Make Admin'}
+                                  </Button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </Card>
+              </div>
+
             </div>
           </div>
         } />
