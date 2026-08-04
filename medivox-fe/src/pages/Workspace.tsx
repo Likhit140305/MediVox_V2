@@ -1,6 +1,6 @@
 import { useEffect, useRef, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Routes, Route, Navigate, useLocation } from 'react-router-dom'
-import { ArrowRight, CalendarDays, ClipboardList, Clock3, RefreshCw, Shield, Sparkles, Users } from 'lucide-react'
+import { ArrowRight, CalendarDays, ClipboardList, Clock3, Edit2, RefreshCw, Shield, Sparkles, Users } from 'lucide-react'
 
 import { api } from '../lib/api'
 import { Button } from '../components/ui/Button'
