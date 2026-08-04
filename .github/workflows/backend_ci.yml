@@ -1,0 +1,79 @@
+name: Backend CI Checks
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  backend-ci:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_DB: medivox_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgrespassword
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r medivox-be/requirements.txt
+
+      - name: Lint with Ruff
+        run: |
+          cd medivox-be
+          ruff check .
+
+      - name: Check Django Migrations
+        env:
+          DB_ENGINE: django.db.backends.postgresql
+          DB_NAME: medivox_test
+          DB_USER: postgres
+          DB_PASSWORD: postgrespassword
+          DB_HOST: 127.0.0.1
+          DB_PORT: 5432
+          DJANGO_SECRET_KEY: test-ci-secret-key
+          DJANGO_DEBUG: "0"
+        run: |
+          cd medivox-be
+          python manage.py makemigrations --check --dry-run
+
+      - name: Run Backend Tests
+        env:
+          DB_ENGINE: django.db.backends.postgresql
+          DB_NAME: medivox_test
+          DB_USER: postgres
+          DB_PASSWORD: postgrespassword
+          DB_HOST: 127.0.0.1
+          DB_PORT: 5432
+          DJANGO_SECRET_KEY: test-ci-secret-key
+          DJANGO_DEBUG: "0"
+        run: |
+          cd medivox-be
+          pytest
+
+      - name: Dependency Security Audit
+        run: |
+          pip install pip-audit
+          pip-audit
