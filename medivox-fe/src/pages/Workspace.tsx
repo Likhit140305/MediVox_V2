@@ -448,7 +448,8 @@ function AdminConsole({ user, hasMultiRole, currentView, onSwitchView }: { user:
   }
 
   const toggleMember = async (member: MeDto) => {
-    const endpoint = member.membership_status === 'active' ? `/accounts/users/${member.id}/deactivate/` : `/accounts/users/${member.id}/reactivate/`
+    const isActive = member.membership_status === 'active' || member.is_active !== false;
+    const endpoint = isActive ? `/accounts/users/${member.id}/deactivate/` : `/accounts/users/${member.id}/reactivate/`
     try {
       await api.post(endpoint)
       showStatus(`${member.full_name} updated.`)
@@ -596,11 +597,14 @@ function AdminConsole({ user, hasMultiRole, currentView, onSwitchView }: { user:
                             </td>
                             <td className="px-4 py-3 align-top">
                               <div className="flex flex-col items-end gap-1.5">
-                                {member.role !== 'clinic_admin' && (
-                                  <Button size="sm" variant={member.membership_status === 'active' ? 'secondary' : 'primary'} onClick={() => void toggleMember(member)} className="w-full justify-center text-xs">
-                                    {member.membership_status === 'active' ? 'Deactivate' : 'Reactivate'}
-                                  </Button>
-                                )}
+                                {member.role !== 'clinic_admin' && (() => {
+                                  const isActive = member.membership_status === 'active' || member.is_active !== false;
+                                  return (
+                                    <Button size="sm" variant={isActive ? 'secondary' : 'primary'} onClick={() => void toggleMember(member)} className="w-full justify-center text-xs">
+                                      {isActive ? 'Deactivate' : 'Reactivate'}
+                                    </Button>
+                                  )
+                                })()}
                                 {member.role === 'doctor' && member.membership_status === 'active' && (
                                   <Button size="sm" variant="secondary" className="w-full justify-center text-xs" onClick={async () => {
                                     try {
