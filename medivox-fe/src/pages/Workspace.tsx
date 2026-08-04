@@ -258,11 +258,10 @@ function WorkspaceShell({
                 <Link
                   key={item.label}
                   to={item.href}
-                  className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-                    isActive
+                  className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${isActive
                       ? 'bg-slate-100 text-slate-900'
                       : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                  }`}
+                    }`}
                 >
                   <span className={`h-4 w-4 ${isActive ? 'text-slate-700' : 'text-slate-400'}`}>
                     {item.icon}
@@ -463,7 +462,7 @@ function AdminConsole({ user, hasMultiRole, currentView, onSwitchView }: { user:
         { label: 'Billing and upgrade', href: '/app/billing', icon: <Sparkles className="h-4 w-4" /> },
         { label: 'Reports', href: '/app/reports', icon: <ClipboardList className="h-4 w-4" /> },
         { label: 'Configuration', href: '/app/configuration', icon: <Shield className="h-4 w-4" /> },
-        { label: 'Settings', href: '/app/settings', icon: <Shield className="h-4 w-4" /> },
+        { label: 'AI Settings', href: '/app/ai-settings', icon: <Shield className="h-4 w-4" /> },
       ]}
       hasMultiRole={hasMultiRole}
       currentView={currentView}
@@ -490,7 +489,7 @@ function AdminConsole({ user, hasMultiRole, currentView, onSwitchView }: { user:
             </Card>
 
             <div className="grid gap-6 xl:grid-cols-12">
-              
+
               {/* Left Column: Role Active Counts (3 cols) */}
               <div className="space-y-4 xl:col-span-3">
                 <Card className="p-5 space-y-3">
@@ -562,7 +561,7 @@ function AdminConsole({ user, hasMultiRole, currentView, onSwitchView }: { user:
                     <h3 className="text-lg font-semibold text-slate-950">Team Members</h3>
                     <p className="text-sm text-slate-500">Active users in your clinic.</p>
                   </div>
-                  
+
                   {loading ? <p className="text-sm text-slate-500">Loading team...</p> : null}
 
                   <div className="overflow-hidden rounded-xl border border-slate-200">
@@ -709,7 +708,7 @@ function AdminConsole({ user, hasMultiRole, currentView, onSwitchView }: { user:
                         {/* Toggles */}
                         <div className="space-y-4">
                           <h4 className="text-sm font-semibold text-slate-900 uppercase tracking-wider">Features</h4>
-                          
+
                           <label className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 p-4 transition-colors hover:bg-slate-100 cursor-pointer">
                             <div>
                               <p className="text-sm font-medium text-slate-900">Enable AI Features</p>
@@ -717,7 +716,7 @@ function AdminConsole({ user, hasMultiRole, currentView, onSwitchView }: { user:
                             </div>
                             <input type="checkbox" className="h-5 w-5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-600" checked={Boolean(clinicConfig.ai_enabled)} onChange={(e) => updateConfigValue('ai_enabled', e.target.checked)} />
                           </label>
-                          
+
                           <label className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 p-4 transition-colors hover:bg-slate-100 cursor-pointer">
                             <div>
                               <p className="text-sm font-medium text-slate-900">AI Voice Calling</p>
@@ -725,7 +724,7 @@ function AdminConsole({ user, hasMultiRole, currentView, onSwitchView }: { user:
                             </div>
                             <input type="checkbox" className="h-5 w-5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-600" checked={Boolean(clinicConfig.ai_voice_enabled)} onChange={(e) => updateConfigValue('ai_voice_enabled', e.target.checked)} />
                           </label>
-                          
+
                           <label className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 p-4 transition-colors hover:bg-slate-100 cursor-pointer">
                             <div>
                               <p className="text-sm font-medium text-slate-900">AI Transcripts</p>
@@ -738,7 +737,7 @@ function AdminConsole({ user, hasMultiRole, currentView, onSwitchView }: { user:
                         {/* Inputs */}
                         <div className="space-y-4">
                           <h4 className="text-sm font-semibold text-slate-900 uppercase tracking-wider">Preferences</h4>
-                          
+
                           <div>
                             <label className="mb-1.5 block text-sm font-medium text-slate-700">AI Default Language</label>
                             <select className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" value={String(clinicConfig.ai_default_language || 'en')} onChange={(e) => updateConfigValue('ai_default_language', e.target.value)}>
@@ -748,12 +747,12 @@ function AdminConsole({ user, hasMultiRole, currentView, onSwitchView }: { user:
                               <option value="fr">French</option>
                             </select>
                           </div>
-                          
+
                           <div>
                             <label className="mb-1.5 block text-sm font-medium text-slate-700">Consultation Minutes (Default)</label>
                             <input type="number" min="5" max="120" step="5" className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" value={Number(clinicConfig.default_consultation_minutes || 15)} onChange={(e) => updateConfigValue('default_consultation_minutes', parseInt(e.target.value, 10))} />
                           </div>
-                          
+
                           <div>
                             <label className="mb-1.5 block text-sm font-medium text-slate-700">Timezone</label>
                             <select className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" value={String(clinicConfig.timezone || 'UTC')} onChange={(e) => updateConfigValue('timezone', e.target.value)}>
@@ -811,7 +810,7 @@ function AdminConsole({ user, hasMultiRole, currentView, onSwitchView }: { user:
           </div>
         } />
 
-        <Route path="settings" element={
+        <Route path="ai-settings" element={
           <div className="max-w-6xl">
             <Settings />
           </div>
@@ -1317,7 +1316,7 @@ function DoctorWorkspace({ user, hasMultiRole, currentView, onSwitchView }: { us
     e.stopPropagation()
     const notes = window.prompt("Enter clinical notes for this patient's visit (optional):")
     if (notes === null) return // Cancelled
-    
+
     try {
       await api.post(`/appointments/${appointmentId}/complete/`, { notes })
       showStatus('Appointment marked over and details saved.')

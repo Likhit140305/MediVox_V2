@@ -48,7 +48,7 @@ export default function Settings() {
   return (
     <div className="space-y-6">
       <div className="mb-4">
-        <h2 className="text-xl font-semibold text-slate-900">Settings</h2>
+        <h2 className="text-xl font-semibold text-slate-900">AI Settings</h2>
         <p className="text-sm text-slate-500">Languages and AI agent prompts.</p>
       </div>
 
