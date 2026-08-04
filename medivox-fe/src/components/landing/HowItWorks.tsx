@@ -1,50 +1,68 @@
 import { useInView } from './LandingHooks'
 
+const steps = [
+  {
+    number: '01',
+    title: 'Patient Calls',
+    description:
+      "Our AI receptionist answers in the patient's native language, books the appointment, and triages symptoms — no hold music, no missed calls.",
+  },
+  {
+    number: '02',
+    title: 'Smart Queue',
+    description:
+      'Patients check in and track their live token status via WhatsApp, reducing front-desk crowding and staff burden.',
+  },
+  {
+    number: '03',
+    title: 'Doctor Reviews',
+    description:
+      'The doctor reviews the AI-generated clinical summary directly in their workspace before the patient walks in — zero typing required.',
+  },
+]
+
 export function HowItWorks() {
   const { ref, inView } = useInView()
 
-  const steps = [
-    {
-      title: "Patient Calls",
-      description: "Our AI receptionist answers in the patient's native language, books the appointment, and triages symptoms."
-    },
-    {
-      title: "Smart Queue",
-      description: "Patients check in and track their live queue status via WhatsApp, reducing front-desk crowding."
-    },
-    {
-      title: "Doctor Reviews",
-      description: "The doctor reviews the AI-generated clinical summary directly in their workspace before the patient walks in."
-    }
-  ]
-
   return (
-    <section id="how-it-works" className="relative overflow-hidden border-y border-white/5 bg-[#0a0f1a] py-24">
-      <div className="absolute left-1/2 top-0 -z-10 h-[400px] w-[600px] -translate-x-1/2 rounded-full bg-blue-500/5 blur-[100px]" />
-      
+    <section id="how-it-works" className="relative overflow-hidden bg-white py-24 font-jakarta">
+      {/* Faint dot grid texture */}
+      <div className="dot-grid pointer-events-none absolute inset-0 opacity-60" />
+
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        {/* Header */}
         <div className="mb-16 text-center">
-          <h2 className="font-serif-display text-4xl text-white sm:text-5xl">How Medivox Works</h2>
-          <p className="mt-4 text-lg text-slate-400">An effortless journey from the first call to the clinic visit.</p>
+          <p className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
+            How It Works
+          </p>
+          <h2 className="text-4xl font-extrabold tracking-[-0.02em] text-[#030D39] sm:text-5xl">
+            From first call to clinic visit<span className="text-[#34E0FF]">.</span>
+          </h2>
+          <p className="mx-auto mt-4 max-w-lg text-lg text-slate-600">
+            An effortless, automated journey that keeps your team focused on care — not admin.
+          </p>
         </div>
 
-        <div 
+        {/* Step timeline */}
+        <div
           ref={ref}
           className={`grid gap-12 lg:grid-cols-3 transition-all duration-700 ${inView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}
         >
           {steps.map((step, i) => (
             <div key={i} className="relative">
-              {/* Timeline Connector Line */}
+              {/* Connector line between steps */}
               {i < steps.length - 1 && (
-                <div className="absolute left-[50%] top-8 hidden h-px w-full bg-gradient-to-r from-emerald-400/30 to-transparent lg:block" />
+                <div className="absolute left-[50%] top-10 hidden h-px w-full bg-gradient-to-r from-[#34E0FF]/30 to-transparent lg:block" />
               )}
-              
+
               <div className="relative z-10 flex flex-col items-center text-center">
-                <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-2xl border border-emerald-400/30 bg-emerald-400/8 text-2xl font-serif-display text-emerald-400 shadow-[0_0_20px_rgba(52,211,153,0.1)]">
-                  {i + 1}
+                {/* Number badge */}
+                <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-2xl border border-[#34E0FF]/30 bg-[#34E0FF]/8 text-2xl font-extrabold text-[#030D39] shadow-[0_0_24px_rgba(52,224,255,0.12)]">
+                  {step.number}
                 </div>
-                <h3 className="mb-3 font-serif-display text-2xl text-white">{step.title}</h3>
-                <p className="text-slate-400">{step.description}</p>
+
+                <h3 className="mb-3 text-2xl font-bold text-[#030D39]">{step.title}</h3>
+                <p className="text-[15px] leading-relaxed text-slate-600">{step.description}</p>
               </div>
             </div>
           ))}

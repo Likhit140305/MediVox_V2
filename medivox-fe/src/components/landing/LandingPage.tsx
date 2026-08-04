@@ -9,7 +9,7 @@ import { CTASection, Footer } from './Footer'
 
 export function LandingPage() {
   return (
-    <div className="min-h-screen bg-[#080d17] text-[#f0f2f5] font-sans overflow-x-hidden selection:bg-emerald-400/30">
+    <div className="min-h-screen bg-white text-slate-900 font-jakarta overflow-x-hidden selection:bg-[#34E0FF]/30">
       <Navbar />
       <Hero />
       <StatsBar />
