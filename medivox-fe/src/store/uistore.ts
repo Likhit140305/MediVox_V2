@@ -58,7 +58,7 @@ export const useUIStore = create<UIState & UIActions>((set) => ({
   setSelectedLocation: (selectedLocation) => set({ selectedLocation }),
   setUserRole: (userRole) => set({ userRole }),
   addToast: (message, type = 'info') => {
-    toast({ title: message, type })
+    toast.add({ title: message, type })
   },
   removeToast: (id) => {
     // Unsupported in this delegated setup natively without keeping IDs, but rarely used directly.

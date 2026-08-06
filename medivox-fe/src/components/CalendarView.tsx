@@ -246,7 +246,7 @@ export function CalendarView({
         const msg = lastMessage.type === 'appointment.created'
           ? `New walk-in added: ${lastMessage.payload?.patient_name || 'Patient'}`
           : `Appointment shifted: ${lastMessage.payload?.patient_name || 'Patient'}`
-        toast({ title: msg, type: 'info' })
+        toast.add({ title: msg, type: 'info' })
         void fetchAppointments(date, view)
       }
     }
@@ -314,7 +314,7 @@ export function CalendarView({
       })
       setShowWalkinModal(false)
       setSuggestedShifts(null)
-      toast({ title: "Walk-in appointment confirmed!", type: 'success' })
+      toast.add({ title: "Walk-in appointment confirmed!", type: 'success' })
       void fetchAppointments(date, view)
     } catch (err: any) {
       setErrorAlert(err.response?.data?.error || "Failed to confirm walk-in appointment.")
