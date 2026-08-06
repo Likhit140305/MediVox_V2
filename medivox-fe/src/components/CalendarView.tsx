@@ -11,6 +11,24 @@ import { Button } from './ui/Button'
 import { Card } from './ui/Card'
 import { useQueueWebSocket } from '../lib/useWebSocket'
 import { useUIStore } from '../store/uistore'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from './shadcn/dialog'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from './shadcn/alert-dialog'
+import { toast } from './shadcn/toast'
 
 export type AppointmentDto = {
   id: number
@@ -149,7 +167,6 @@ export function CalendarView({
 
   const activeDoctorWsId = isDoctor ? (user?.doctor_profile_id || null) : (selectedDoctorId !== 'all' ? Number(selectedDoctorId) : null)
   const { lastMessage } = useQueueWebSocket(activeDoctorWsId)
-  const [toastMessage, setToastMessage] = useState<string | null>(null)
 
   const [showWalkinModal, setShowWalkinModal] = useState(false)
   const [patientsList, setPatientsList] = useState<{ id: number; full_name: string }[]>([])
@@ -229,8 +246,7 @@ export function CalendarView({
         const msg = lastMessage.type === 'appointment.created'
           ? `New walk-in added: ${lastMessage.payload?.patient_name || 'Patient'}`
           : `Appointment shifted: ${lastMessage.payload?.patient_name || 'Patient'}`
-        setToastMessage(msg)
-        setTimeout(() => setToastMessage(null), 5000)
+        toast({ title: msg, type: 'info' })
         void fetchAppointments(date, view)
       }
     }
@@ -298,8 +314,7 @@ export function CalendarView({
       })
       setShowWalkinModal(false)
       setSuggestedShifts(null)
-      setToastMessage("Walk-in appointment confirmed!")
-      setTimeout(() => setToastMessage(null), 5000)
+      toast({ title: "Walk-in appointment confirmed!", type: 'success' })
       void fetchAppointments(date, view)
     } catch (err: any) {
       setErrorAlert(err.response?.data?.error || "Failed to confirm walk-in appointment.")
@@ -453,167 +468,166 @@ export function CalendarView({
         </div>
       </Card>
 
-      {confirmAction && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-          <Card className="w-full max-w-sm p-6 shadow-xl animate-in zoom-in-95 duration-200 border-0 ring-1 ring-slate-900/5">
-            <h3 className="text-lg font-semibold text-slate-900 mb-2">Confirm {confirmAction.type === 'drop' ? 'Reschedule' : 'Resize'}</h3>
-            <p className="text-sm text-slate-600 mb-6">
-              Are you sure you want to {confirmAction.type === 'drop' ? 'move' : 'resize'} the appointment for <strong className="text-slate-900">{confirmAction.event.title}</strong>?
-            </p>
-            <div className="flex justify-end gap-3">
-              <Button variant="secondary" onClick={() => setConfirmAction(null)}>Cancel</Button>
-              <Button variant="primary" onClick={() => void handleConfirmAction()}>Confirm</Button>
+      <AlertDialog open={!!confirmAction} onOpenChange={(open) => { if (!open) setConfirmAction(null) }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirm {confirmAction?.type === 'drop' ? 'Reschedule' : 'Resize'}</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to {confirmAction?.type === 'drop' ? 'move' : 'resize'} the appointment for <strong className="text-slate-900">{confirmAction?.event.title}</strong>?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => void handleConfirmAction()}>Confirm</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={!!errorAlert} onOpenChange={(open) => { if (!open) setErrorAlert(null) }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-red-600">Action failed</AlertDialogTitle>
+            <AlertDialogDescription>{errorAlert}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={() => setErrorAlert(null)}>Okay</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <Dialog open={showWalkinModal && !suggestedShifts} onOpenChange={setShowWalkinModal}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Book Walk-In Consultation</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleCheckConflicts} className="space-y-4">
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Doctor</label>
+              <select
+                value={walkinForm.doctor}
+                onChange={e => setWalkinForm({ ...walkinForm, doctor: e.target.value })}
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
+                required
+              >
+                <option value="">Select Doctor</option>
+                {doctors.map(d => (
+                  <option key={d.id} value={d.id}>Dr. {d.full_name}</option>
+                ))}
+              </select>
             </div>
-          </Card>
-        </div>
-      )}
-
-      {errorAlert && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-          <Card className="w-full max-w-sm p-6 shadow-xl border-red-200 animate-in zoom-in-95 duration-200">
-            <h3 className="text-lg font-semibold text-red-600 mb-2">Action failed</h3>
-            <p className="text-sm text-slate-600 mb-6">{errorAlert}</p>
-            <div className="flex justify-end">
-              <Button variant="secondary" onClick={() => setErrorAlert(null)}>Okay</Button>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Patient</label>
+              <select
+                value={walkinForm.patient}
+                onChange={e => setWalkinForm({ ...walkinForm, patient: e.target.value })}
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
+                required
+              >
+                <option value="">Select Patient</option>
+                {patientsList.map(p => (
+                  <option key={p.id} value={p.id}>{p.full_name}</option>
+                ))}
+              </select>
             </div>
-          </Card>
-        </div>
-      )}
-
-      {toastMessage && (
-        <div className="fixed top-4 right-4 z-50 bg-slate-900 text-white px-5 py-3 rounded-xl shadow-xl animate-in fade-in slide-in-from-top-5 duration-200">
-          <p className="text-sm font-medium">{toastMessage}</p>
-        </div>
-      )}
-
-      {showWalkinModal && !suggestedShifts && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-          <Card className="w-full max-w-md p-6 shadow-xl animate-in zoom-in-95 duration-200 border-0 ring-1 ring-slate-900/5">
-            <h3 className="text-lg font-semibold text-slate-900 mb-4">Book Walk-In Consultation</h3>
-            <form onSubmit={handleCheckConflicts} className="space-y-4">
+            <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Doctor</label>
-                <select
-                  value={walkinForm.doctor}
-                  onChange={e => setWalkinForm({ ...walkinForm, doctor: e.target.value })}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
-                  required
-                >
-                  <option value="">Select Doctor</option>
-                  {doctors.map(d => (
-                    <option key={d.id} value={d.id}>Dr. {d.full_name}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Patient</label>
-                <select
-                  value={walkinForm.patient}
-                  onChange={e => setWalkinForm({ ...walkinForm, patient: e.target.value })}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
-                  required
-                >
-                  <option value="">Select Patient</option>
-                  {patientsList.map(p => (
-                    <option key={p.id} value={p.id}>{p.full_name}</option>
-                  ))}
-                </select>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">Start Time</label>
-                  <input
-                    type="datetime-local"
-                    value={walkinForm.starts_at}
-                    onChange={e => setWalkinForm({ ...walkinForm, starts_at: e.target.value })}
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">Duration (mins)</label>
-                  <input
-                    type="number"
-                    value={walkinForm.duration_minutes}
-                    onChange={e => setWalkinForm({ ...walkinForm, duration_minutes: Number(e.target.value) })}
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
-                    min={5}
-                    step={5}
-                    required
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Priority</label>
-                <select
-                  value={walkinForm.priority}
-                  onChange={e => setWalkinForm({ ...walkinForm, priority: e.target.value })}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
-                >
-                  <option value="normal">Normal</option>
-                  <option value="urgent">Urgent</option>
-                  <option value="emergency">Emergency</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Reason</label>
+                <label className="block text-xs font-medium text-slate-700 mb-1">Start Time</label>
                 <input
-                  type="text"
-                  value={walkinForm.reason}
-                  onChange={e => setWalkinForm({ ...walkinForm, reason: e.target.value })}
+                  type="datetime-local"
+                  value={walkinForm.starts_at}
+                  onChange={e => setWalkinForm({ ...walkinForm, starts_at: e.target.value })}
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
-                  placeholder="Walk-in consultation"
+                  required
                 />
               </div>
-              <div className="flex justify-end gap-3 pt-2">
-                <Button variant="secondary" type="button" onClick={() => setShowWalkinModal(false)}>Cancel</Button>
-                <Button variant="primary" type="submit" disabled={submittingWalkin}>
-                  {submittingWalkin ? 'Checking...' : 'Check Availability & Book'}
-                </Button>
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">Duration (mins)</label>
+                <input
+                  type="number"
+                  value={walkinForm.duration_minutes}
+                  onChange={e => setWalkinForm({ ...walkinForm, duration_minutes: Number(e.target.value) })}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
+                  min={5}
+                  step={5}
+                  required
+                />
               </div>
-            </form>
-          </Card>
-        </div>
-      )}
-
-      {showWalkinModal && suggestedShifts && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-          <Card className="w-full max-w-lg p-6 shadow-xl animate-in zoom-in-95 duration-200 border-0 ring-1 ring-slate-900/5">
-            <div className="flex items-center gap-2 text-amber-600 mb-2">
-              <span className="font-semibold text-lg">Schedule Conflict Detected</span>
             </div>
-            <p className="text-sm text-slate-600 mb-4">
-              Booking this walk-in will overlap with existing appointments. The following schedule adjustments are recommended:
-            </p>
-            <div className="max-h-60 overflow-y-auto space-y-2 mb-4 pr-1">
-              {suggestedShifts.map((shift, idx) => (
-                <div key={idx} className="p-3 bg-amber-50/60 rounded-xl border border-amber-200/60 text-xs">
-                  <div className="font-medium text-slate-900 mb-1">{shift.patient_name}</div>
-                  <div className="text-slate-600">
-                    Old: {format(new Date(shift.old_starts_at), 'hh:mm a')} - {format(new Date(shift.old_ends_at), 'hh:mm a')}
-                  </div>
-                  <div className="font-medium text-amber-800">
-                    New: {format(new Date(shift.new_starts_at), 'hh:mm a')} - {format(new Date(shift.new_ends_at), 'hh:mm a')}
-                  </div>
-                </div>
-              ))}
-            </div>
-            <p className="text-xs text-slate-500 mb-6">
-              Patients will be automatically notified via SMS of their adjusted time slot.
-            </p>
-            <div className="flex justify-end gap-3">
-              <Button variant="secondary" onClick={() => setSuggestedShifts(null)}>Back</Button>
-              <Button
-                variant="primary"
-                onClick={() => void handleConfirmWalkin(suggestedShifts)}
-                disabled={submittingWalkin}
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Priority</label>
+              <select
+                value={walkinForm.priority}
+                onChange={e => setWalkinForm({ ...walkinForm, priority: e.target.value })}
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
               >
-                {submittingWalkin ? 'Confirming...' : 'Confirm Shifts & Book Walk-In'}
+                <option value="normal">Normal</option>
+                <option value="urgent">Urgent</option>
+                <option value="emergency">Emergency</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Reason</label>
+              <input
+                type="text"
+                value={walkinForm.reason}
+                onChange={e => setWalkinForm({ ...walkinForm, reason: e.target.value })}
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
+                placeholder="Walk-in consultation"
+              />
+            </div>
+            <div className="flex justify-end gap-3 pt-2">
+              <Button variant="secondary" type="button" onClick={() => setShowWalkinModal(false)}>Cancel</Button>
+              <Button variant="primary" type="submit" disabled={submittingWalkin}>
+                {submittingWalkin ? 'Checking...' : 'Check Availability & Book'}
               </Button>
             </div>
-          </Card>
-        </div>
-      )}
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={showWalkinModal && !!suggestedShifts} onOpenChange={(open) => {
+        if (!open) {
+          setShowWalkinModal(false)
+          setSuggestedShifts(null)
+        }
+      }}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-amber-600">
+              <span className="font-semibold text-lg">Schedule Conflict Detected</span>
+            </DialogTitle>
+            <DialogDescription>
+              Booking this walk-in will overlap with existing appointments. The following schedule adjustments are recommended:
+            </DialogDescription>
+          </DialogHeader>
+          <div className="max-h-60 overflow-y-auto space-y-2 mb-4 pr-1">
+            {suggestedShifts?.map((shift, idx) => (
+              <div key={idx} className="p-3 bg-amber-50/60 rounded-xl border border-amber-200/60 text-xs">
+                <div className="font-medium text-slate-900 mb-1">{shift.patient_name}</div>
+                <div className="text-slate-600">
+                  Old: {format(new Date(shift.old_starts_at), 'hh:mm a')} - {format(new Date(shift.old_ends_at), 'hh:mm a')}
+                </div>
+                <div className="font-medium text-amber-800">
+                  New: {format(new Date(shift.new_starts_at), 'hh:mm a')} - {format(new Date(shift.new_ends_at), 'hh:mm a')}
+                </div>
+              </div>
+            ))}
+          </div>
+          <p className="text-xs text-slate-500 mb-6">
+            Patients will be automatically notified via SMS of their adjusted time slot.
+          </p>
+          <div className="flex justify-end gap-3">
+            <Button variant="secondary" onClick={() => setSuggestedShifts(null)}>Back</Button>
+            <Button
+              variant="primary"
+              onClick={() => void handleConfirmWalkin(suggestedShifts || [])}
+              disabled={submittingWalkin}
+            >
+              {submittingWalkin ? 'Confirming...' : 'Confirm Shifts & Book Walk-In'}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
