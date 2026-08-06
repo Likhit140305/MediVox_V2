@@ -1,9 +1,15 @@
-import { X } from 'lucide-react'
 import { useUIStore } from '../store/uistore'
 import { Button } from './ui/Button'
-import { Card } from './ui/Card'
 import { useEffect, useState } from 'react'
 import { api } from '../lib/api'
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription,
+  SheetFooter
+} from './shadcn/sheet'
 
 export default function PatientDrawer() {
   const { selectedPatient, setSelectedPatientId, setSelectedPatient } = useUIStore()
@@ -55,39 +61,21 @@ export default function PatientDrawer() {
   const patient = patientData ?? selectedPatient
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
-      <button
-        aria-label="Close patient drawer"
-        className="absolute inset-0 bg-slate-900/20"
-        onClick={closeDrawer}
-      />
-      <section className="relative flex h-full w-full max-w-lg flex-col overflow-y-auto border-l border-slate-200 bg-white p-6 shadow-2xl animate-drawer-in">
-        <div className="flex items-start justify-between border-b border-slate-100 pb-4">
-          <div>
-            <h2 className="text-xl font-bold">{patient.full_name}</h2>
-            <p className="text-sm text-slate-500">
-              {patient.date_of_birth ? (
-                `${calculateAge(patient.date_of_birth)} ${
-                  patient.gender === 'male' ? 'M' : patient.gender === 'female' ? 'F' : 'O'
-                }`
-              ) : 'Age unknown'}
-              • {patient.preferred_language}
-            </p>
-            <div className="mt-1.5">
-                {/*<div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
-                  <span className="font-semibold block text-xs text-slate-500 mb-1">ABHA NUMBER</span>
-                  {patient.abha_number ?? '—'}
-                </div>*/}
-            </div>
-          </div>
-          <button
-            aria-label="Close"
-            onClick={closeDrawer}
-            className="h-5 w-5 text-slate-400"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
+    <Sheet open={!!selectedPatient} onOpenChange={(open) => { if (!open) closeDrawer() }}>
+      <SheetContent side="right" className="w-full max-w-lg sm:max-w-lg overflow-y-auto p-0 flex flex-col">
+        <SheetHeader className="border-b border-slate-100 px-6 py-4">
+          <SheetTitle className="text-xl font-bold">{patient.full_name}</SheetTitle>
+          <SheetDescription className="text-sm text-slate-500">
+            {patient.date_of_birth ? (
+              `${calculateAge(patient.date_of_birth)} ${
+                patient.gender === 'male' ? 'M' : patient.gender === 'female' ? 'F' : 'O'
+              }`
+            ) : 'Age unknown'}
+            • {patient.preferred_language}
+          </SheetDescription>
+        </SheetHeader>
+
+        <div className="flex-1 px-6 pb-6">
 
         <div className="flex flex-wrap gap-2 py-4">
           <Button variant="primary">Book appointment</Button>
@@ -194,8 +182,9 @@ export default function PatientDrawer() {
             </div>
           </div>
         </div>
-      </section>
-    </div>
+        </div>
+      </SheetContent>
+    </Sheet>
   )
 }
 
