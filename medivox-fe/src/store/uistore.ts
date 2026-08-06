@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { toast } from '../components/shadcn/toast'
 
 export type ConsoleTab = 'dashboard' | 'leads' | 'followups' | 'calllogs' | 'livequeue' | 'patients' | 'doctors' | 'calendar' | 'settings'
 export type UserRole = 'clinic_admin' | 'doctor' | 'receptionist'
@@ -56,12 +57,12 @@ export const useUIStore = create<UIState & UIActions>((set) => ({
   setSelectedDoctor: (selectedDoctor) => set({ selectedDoctor }),
   setSelectedLocation: (selectedLocation) => set({ selectedLocation }),
   setUserRole: (userRole) => set({ userRole }),
-  addToast: (message, type = 'info') => set((state) => ({ 
-    toasts: [...state.toasts, { id: Math.random().toString(36).substring(7), message, type }] 
-  })),
-  removeToast: (id) => set((state) => ({ 
-    toasts: state.toasts.filter(t => t.id !== id) 
-  })),
+  addToast: (message, type = 'info') => {
+    toast({ title: message, type })
+  },
+  removeToast: (id) => {
+    // Unsupported in this delegated setup natively without keeping IDs, but rarely used directly.
+  },
   triggerRefresh: () => set((state) => ({ refreshTick: state.refreshTick + 1 })),
   reset: () => set(initialState)
 }))

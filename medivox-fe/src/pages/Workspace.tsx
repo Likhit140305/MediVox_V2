@@ -28,7 +28,7 @@ import ReceptionistDashboard from './ReceptionistDashboard'
 import CallLogs from './CallLogs'
 import PatientDrawer from '../components/PatientDrawer'
 import { useQueueWebSocket } from '../lib/useWebSocket'
-import { ToastContainer } from '../components/ToastContainer'
+import { Toaster } from '../components/shadcn/toast'
 import { useRealtimeEvents } from '../hooks/useRealtimeEvents'
 import { useUIStore } from '../store/uistore'
 
@@ -360,7 +360,7 @@ function WorkspaceShell({
           <main className="flex-1 space-y-6 p-4 md:p-6 lg:p-8 lg:pt-2">
             {children}
           </main>
-          <ToastContainer />
+          <Toaster />
           <PatientDrawer />
         </div>
     </div>
