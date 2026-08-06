@@ -1174,7 +1174,9 @@ function ReceptionDesk({ user, hasMultiRole, currentView, onSwitchView }: { user
                   />
                   <Select value={newPatientDraft.preferred_language} onValueChange={(val) => setNewPatientDraft((curr) => ({ ...curr, preferred_language: val }))}>
                     <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Preferred Language" />
+                      <SelectValue placeholder="Preferred Language">
+                        {newPatientDraft.preferred_language || "Preferred Language"}
+                      </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="English">English</SelectItem>
@@ -1215,7 +1217,9 @@ function ReceptionDesk({ user, hasMultiRole, currentView, onSwitchView }: { user
                       />
                       <Select value={newPatientDraft.preferred_language} onValueChange={(val) => setNewPatientDraft((curr) => ({ ...curr, preferred_language: val }))}>
                         <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Preferred Language" />
+                          <SelectValue placeholder="Preferred Language">
+                            {newPatientDraft.preferred_language || "Preferred Language"}
+                          </SelectValue>
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="English">English</SelectItem>
@@ -1240,7 +1244,9 @@ function ReceptionDesk({ user, hasMultiRole, currentView, onSwitchView }: { user
                     }
                   }} required>
                     <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select a patient" />
+                      <SelectValue placeholder="Select a patient">
+                        {booking.patient === 'ADD_NEW' ? '+ Add New Patient' : patientOptions.find(p => p.value === booking.patient)?.label}
+                      </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="ADD_NEW" className="font-semibold text-emerald-600">+ Add New Patient</SelectItem>
@@ -1250,7 +1256,9 @@ function ReceptionDesk({ user, hasMultiRole, currentView, onSwitchView }: { user
                 )}
                 <Select value={booking.doctor} onValueChange={(val) => setBooking((current) => ({ ...current, doctor: val }))} required>
                   <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Select a doctor" />
+                    <SelectValue placeholder="Select a doctor">
+                      {doctorOptions.find(d => d.value === booking.doctor)?.label}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {doctorOptions.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
