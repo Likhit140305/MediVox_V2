@@ -10,6 +10,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  DropdownMenuGroup,
 } from './shadcn/dropdown-menu'
 import {
   AlertDialog,
@@ -65,12 +66,14 @@ export default function AccountMenu({ userName, userEmail, userRole, align = 'ri
         side={align === 'top' ? 'top' : 'bottom'} 
         className="w-56"
       >
-        <DropdownMenuLabel className="font-normal">
-          <div className="flex flex-col space-y-1">
-            <p className="truncate font-medium text-slate-900 leading-none">{userName}</p>
-            <p className="truncate text-sm text-slate-500 leading-none mt-1">{userEmail}</p>
-          </div>
-        </DropdownMenuLabel>
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="font-normal">
+            <div className="flex flex-col space-y-1">
+              <p className="truncate font-medium text-slate-900 leading-none">{userName}</p>
+              <p className="truncate text-sm text-slate-500 leading-none mt-1">{userEmail}</p>
+            </div>
+          </DropdownMenuLabel>
+        </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem className="cursor-pointer" onClick={() => {}}>
           <UserIcon className="mr-2 h-4 w-4" />
