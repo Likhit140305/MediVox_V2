@@ -14,6 +14,9 @@ import waitIcon from '../../icons/wait-svgrepo-com.svg'
 import { api } from '../lib/api'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
+import { Input } from '../components/shadcn/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/shadcn/select'
+import { Label } from '../components/shadcn/label'
 import { AmPmTimePicker, formatAmPm } from '../components/ui/AmPmTimePicker'
 import { PhoneInput } from '../components/ui/PhoneInput'
 import { DateTimePickerAmPm } from '../components/ui/DateTimePickerAmPm'
@@ -1160,7 +1163,7 @@ function ReceptionDesk({ user, hasMultiRole, currentView, onSwitchView }: { user
               <Card className="space-y-4 p-5">
                 <h3 className="text-lg font-semibold text-slate-950">Add new patient</h3>
                 <form className="space-y-3" onSubmit={createPatient}>
-                  <input className="w-full rounded-xl border border-slate-300 px-3 py-2" placeholder="Full name (e.g. Priya Sharma)" value={newPatientDraft.full_name} onChange={(e) => setNewPatientDraft((curr) => ({ ...curr, full_name: e.target.value }))} required />
+                  <Input className="w-full" placeholder="Full name (e.g. Priya Sharma)" value={newPatientDraft.full_name} onChange={(e) => setNewPatientDraft((curr) => ({ ...curr, full_name: e.target.value }))} required />
                   <PhoneInput
                     dialCode={phoneDialCode}
                     number={newPatientDraft.phone_number}
@@ -1169,11 +1172,16 @@ function ReceptionDesk({ user, hasMultiRole, currentView, onSwitchView }: { user
                     placeholder="98765 43210"
                     required
                   />
-                  <select className="w-full rounded-xl border border-slate-300 px-3 py-2" value={newPatientDraft.preferred_language} onChange={(e) => setNewPatientDraft((curr) => ({ ...curr, preferred_language: e.target.value }))}>
-                    <option value="English">English</option>
-                    <option value="Hindi">Hindi</option>
-                    <option value="Kannada">Kannada</option>
-                  </select>
+                  <Select value={newPatientDraft.preferred_language} onValueChange={(val) => setNewPatientDraft((curr) => ({ ...curr, preferred_language: val }))}>
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Preferred Language" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="English">English</SelectItem>
+                      <SelectItem value="Hindi">Hindi</SelectItem>
+                      <SelectItem value="Kannada">Kannada</SelectItem>
+                    </SelectContent>
+                  </Select>
                   {patientError && <p className="text-sm text-red-600 font-medium">{patientError}</p>}
                   <Button variant="primary" type="submit" className="w-full justify-center">Create patient</Button>
                 </form>
@@ -1196,7 +1204,7 @@ function ReceptionDesk({ user, hasMultiRole, currentView, onSwitchView }: { user
                       </button>
                     </div>
                     <div className="space-y-3">
-                      <input className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" placeholder="Full name (e.g. Priya Sharma)" value={newPatientDraft.full_name} onChange={(e) => setNewPatientDraft((curr) => ({ ...curr, full_name: e.target.value }))} required />
+                      <Input className="w-full" placeholder="Full name (e.g. Priya Sharma)" value={newPatientDraft.full_name} onChange={(e) => setNewPatientDraft((curr) => ({ ...curr, full_name: e.target.value }))} required />
                       <PhoneInput
                         dialCode={phoneDialCode}
                         number={newPatientDraft.phone_number}
@@ -1205,11 +1213,16 @@ function ReceptionDesk({ user, hasMultiRole, currentView, onSwitchView }: { user
                         placeholder="98765 43210"
                         required
                       />
-                      <select className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" value={newPatientDraft.preferred_language} onChange={(e) => setNewPatientDraft((curr) => ({ ...curr, preferred_language: e.target.value }))}>
-                        <option value="English">English</option>
-                        <option value="Hindi">Hindi</option>
-                        <option value="Kannada">Kannada</option>
-                      </select>
+                      <Select value={newPatientDraft.preferred_language} onValueChange={(val) => setNewPatientDraft((curr) => ({ ...curr, preferred_language: val }))}>
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="Preferred Language" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="English">English</SelectItem>
+                          <SelectItem value="Hindi">Hindi</SelectItem>
+                          <SelectItem value="Kannada">Kannada</SelectItem>
+                        </SelectContent>
+                      </Select>
                       {patientError && <p className="text-sm text-red-600 font-medium">{patientError}</p>}
                       <Button type="button" variant="primary" className="w-full justify-center py-2" onClick={(e) => void createPatient(e, (p) => {
                         setIsAddingNewPatient(false)
@@ -1218,32 +1231,40 @@ function ReceptionDesk({ user, hasMultiRole, currentView, onSwitchView }: { user
                     </div>
                   </div>
                 ) : (
-                  <select className="w-full rounded-xl border border-slate-300 px-3 py-2" value={booking.patient} onChange={(event) => {
-                    if (event.target.value === 'ADD_NEW') {
+                  <Select value={booking.patient} onValueChange={(val) => {
+                    if (val === 'ADD_NEW') {
                       setIsAddingNewPatient(true)
                       setBooking((current) => ({ ...current, patient: '' }))
                     } else {
-                      setBooking((current) => ({ ...current, patient: event.target.value }))
+                      setBooking((current) => ({ ...current, patient: val }))
                     }
                   }} required>
-                    <option value="" disabled>Select a patient</option>
-                    <option value="ADD_NEW" className="font-semibold text-emerald-600">+ Add New Patient</option>
-                    {patientOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                  </select>
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Select a patient" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="ADD_NEW" className="font-semibold text-emerald-600">+ Add New Patient</SelectItem>
+                      {patientOptions.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
                 )}
-                <select className="w-full rounded-xl border border-slate-300 px-3 py-2" value={booking.doctor} onChange={(event) => setBooking((current) => ({ ...current, doctor: event.target.value }))} required>
-                  <option value="" disabled>Select a doctor</option>
-                  {doctorOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                </select>
-                <label className="block">
+                <Select value={booking.doctor} onValueChange={(val) => setBooking((current) => ({ ...current, doctor: val }))} required>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Select a doctor" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {doctorOptions.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+                <Label className="block">
                   <span className="text-sm text-slate-600 font-medium mb-1 block">Start Time</span>
                   <DateTimePickerAmPm min={minDateTime} value={booking.starts_at} onChange={(val) => setBooking((current) => ({ ...current, starts_at: val }))} required />
-                </label>
-                <label className="block">
+                </Label>
+                <Label className="block">
                   <span className="text-sm text-slate-600 font-medium mb-1 block">End Time</span>
                   <DateTimePickerAmPm min={booking.starts_at || minDateTime} value={booking.ends_at} onChange={(val) => setBooking((current) => ({ ...current, ends_at: val }))} required />
-                </label>
-                <input className="w-full rounded-xl border border-slate-300 px-3 py-2" value={booking.reason} onChange={(event) => setBooking((current) => ({ ...current, reason: event.target.value }))} placeholder="Reason for visit" />
+                </Label>
+                <Input className="w-full" value={booking.reason} onChange={(event) => setBooking((current) => ({ ...current, reason: event.target.value }))} placeholder="Reason for visit" />
                 <Button variant="primary" type="submit" className="w-full justify-center" disabled={!booking.patient || !booking.doctor}>Book appointment</Button>
               </form>
             </Card>
