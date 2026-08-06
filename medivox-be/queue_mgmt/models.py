@@ -4,7 +4,7 @@ from common.models import ClinicScopedModel
 
 
 class QueueToken(ClinicScopedModel):
-    class Status(models.TextChoices): WAITING="waiting", "Waiting"; SERVING="serving", "Serving"; SEEN="seen", "Seen"; SKIPPED="skipped", "Skipped"
+    class Status(models.TextChoices): WAITING="waiting", "Waiting"; CHECKED_IN="checked_in", "Checked In"; CALLED="called", "Called"; IN_CONSULTATION="in_consultation", "In Consultation"; COMPLETED="completed", "Completed"; SKIPPED="skipped", "Skipped"
     appointment = models.OneToOneField("appointments.Appointment", null=True, blank=True, on_delete=models.SET_NULL, related_name="queue_token")
     patient = models.ForeignKey("patients.Patient", on_delete=models.PROTECT, related_name="queue_tokens")
     doctor = models.ForeignKey("doctors.Doctor", on_delete=models.PROTECT, related_name="queue_tokens")

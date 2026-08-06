@@ -108,10 +108,11 @@ function SignupPage() {
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [isAlsoDoctor, setIsAlsoDoctor] = useState(false)
   const [error, setError] = useState('')
 
   const signupMessage = useMemo(
-    () => `You're signing up to create ${clinicName || '[clinic name]'} on Medivox. You will be the Admin for this clinic. If you're also a doctor or receptionist at this clinic, you'll need a separate login for that role — one email can only ever hold one role.`,
+    () => `You're signing up to create ${clinicName || '[clinic name]'} on Medivox. You will be the Admin for this clinic.`,
     [clinicName],
   )
 
@@ -126,6 +127,7 @@ function SignupPage() {
         full_name: fullName,
         email,
         password,
+        is_also_doctor: isAlsoDoctor,
       })
       nav('/verify-email')
     } catch (requestError: unknown) {
@@ -141,6 +143,18 @@ function SignupPage() {
         <input className="rounded-xl border border-slate-300 px-3 py-2" placeholder="Your full name (e.g. Dr. Arjun Sharma)" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
         <input className="rounded-xl border border-slate-300 px-3 py-2" placeholder="Email address" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         <PasswordInput value={password} onChange={setPassword} placeholder="Create a strong password" showRules required />
+        <label className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 cursor-pointer hover:bg-slate-50 transition-colors">
+          <input 
+            type="checkbox" 
+            className="h-5 w-5 rounded border-slate-300 text-slate-900 focus:ring-slate-900" 
+            checked={isAlsoDoctor}
+            onChange={(e) => setIsAlsoDoctor(e.target.checked)}
+          />
+          <div className="flex flex-col">
+            <span className="text-sm font-semibold text-slate-900">I am also a doctor here</span>
+            <span className="text-xs text-slate-500">Enable this to access the Doctor dashboard and take appointments.</span>
+          </div>
+        </label>
         {error && <p className="text-sm text-red-600">{error}</p>}
         <button className="rounded-xl bg-slate-900 px-4 py-3 font-semibold text-white" type="submit">Create account</button>
       </form>
@@ -148,7 +162,7 @@ function SignupPage() {
   )
 }
 
-function ReportsPage() {
+export function _ReportsPage() {
   const [templates, setTemplates] = useState<ReportTemplateDto[]>([])
   const [executions, setExecutions] = useState<ReportExecutionDto[]>([])
   const [definitions, setDefinitions] = useState<ReportDefinitionsDto | null>(null)

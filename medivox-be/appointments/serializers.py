@@ -9,7 +9,7 @@ class AppointmentSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Appointment
-        fields = ["id","patient","patient_name","doctor","doctor_name","starts_at","ends_at","reason","status","source","created_at","updated_at"]
+        fields = ["id","patient","patient_name","doctor","doctor_name","starts_at","ends_at","reason","status","priority","source","created_at","updated_at"]
         read_only_fields = ["id","created_at","updated_at"]
     def validate(self, attrs):
         if attrs.get("ends_at") and attrs.get("starts_at") and attrs["ends_at"] <= attrs["starts_at"]: raise serializers.ValidationError({"ends_at":"Must be after starts_at."})
@@ -43,9 +43,18 @@ class AppointmentSerializer(serializers.ModelSerializer):
                 if qs.count() >= doctor.max_patients_per_day:
                     raise serializers.ValidationError({"non_field_errors": "Doctor capacity reached for this day."})
 
+            from doctors.models import DoctorAbsence
+            is_absent = DoctorAbsence.objects.filter(
+                doctor=doctor,
+                start_date__lte=starts_at.date(),
+                end_date__gte=starts_at.date()
+            ).exists()
+            if is_absent:
+                raise serializers.ValidationError({"non_field_errors": "Doctor is marked as absent for this date."})
+
             overlap_qs = Appointment.objects.filter(
                 doctor=doctor,
-                status__in=['scheduled', 'checked_in', 'in_progress'],
+                status__in=['scheduled', 'checked_in', 'needs_reschedule'],
                 starts_at__lt=ends_at,
                 ends_at__gt=starts_at
             )

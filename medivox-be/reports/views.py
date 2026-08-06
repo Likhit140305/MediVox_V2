@@ -71,7 +71,7 @@ def queue_summary(queue):
     statuses = dict(queue.values_list("status").annotate(total=Count("id")))
     wait_expression = ExpressionWrapper(Coalesce(F("served_at"), timezone.now()) - F("checked_in_at"), output_field=DurationField())
     average_wait = queue.filter(checked_in_at__isnull=False).annotate(wait=wait_expression).aggregate(value=Avg("wait"))["value"]
-    return {"total": queue.count(), "by_status": statuses, "waiting": statuses.get(QueueToken.Status.WAITING, 0), "serving": statuses.get(QueueToken.Status.SERVING, 0), "average_wait_seconds": round(average_wait.total_seconds()) if average_wait else 0}
+    return {"total": queue.count(), "by_status": statuses, "waiting": statuses.get(QueueToken.Status.WAITING, 0), "serving": statuses.get(QueueToken.Status.IN_CONSULTATION, 0), "average_wait_seconds": round(average_wait.total_seconds()) if average_wait else 0}
 
 
 class LiveQueueView(APIView):

@@ -11,15 +11,18 @@ export function LandingPage() {
   return (
     <div className="min-h-screen bg-white text-slate-900 font-jakarta overflow-x-hidden selection:bg-[#34E0FF]/30">
       <Navbar />
-      <Hero />
-      <StatsBar />
-      <Features />
-      <HowItWorks />
-      <Testimonials />
-      <Pricing />
-      <FAQ />
-      <CTASection />
-      <Footer />
+      {/* pt clears the fixed 65px navbar */}
+      <main className="pt-[65px]">
+        <Hero />
+        <StatsBar />
+        <Features />
+        <HowItWorks />
+        <Testimonials />
+        <Pricing />
+        <FAQ />
+        <CTASection />
+        <Footer />
+      </main>
     </div>
   )
 }

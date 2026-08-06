@@ -160,7 +160,7 @@ def get_or_create_clinic_entitlement(clinic: Clinic) -> ClinicEntitlement:
     return entitlement
 
 
-def signup_clinic_admin(*, clinic_name: str, full_name: str, email: str, password: str) -> User:
+def signup_clinic_admin(*, clinic_name: str, full_name: str, email: str, password: str, is_also_doctor: bool = False) -> User:
     ensure_email_available(email)
     with transaction.atomic():
         clinic = Clinic.objects.create(name=clinic_name, subscription_status=Clinic.SubscriptionStatus.TRIAL)
@@ -172,9 +172,14 @@ def signup_clinic_admin(*, clinic_name: str, full_name: str, email: str, passwor
             full_name=full_name,
             password=password,
             role=User.Role.CLINIC_ADMIN,
+            is_clinic_admin=True,
+            is_doctor=is_also_doctor,
             membership_status=User.MembershipStatus.ACTIVE,
             is_verified=False,
         )
+        if is_also_doctor:
+            from doctors.models import Doctor
+            Doctor.objects.create(clinic=clinic, user=user, full_name=full_name)
     return user
 
 

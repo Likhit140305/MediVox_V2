@@ -20,50 +20,48 @@ export function Navbar() {
   ]
 
   return (
-    <div className="sticky top-4 z-40 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 font-jakarta">
-      <nav
-        className={`flex items-center justify-between rounded-2xl px-5 py-3.5 transition-all duration-300 ${
-          scrolled
-            ? 'bg-white/95 backdrop-blur-md border border-slate-200 shadow-sm'
-            : 'bg-transparent border border-transparent'
-        }`}
-      >
+    <header
+      className={`fixed inset-x-0 top-0 z-40 font-jakarta transition-all duration-300 ${
+        scrolled
+          ? 'bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm'
+          : 'bg-white border-b border-slate-100'
+      }`}
+    >
+      <div className="mx-auto flex h-20 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Logo */}
         <div className="flex items-center gap-2">
-          <span
-            className={`text-xl font-extrabold tracking-tight transition-colors ${scrolled ? 'text-[#030D39]' : 'text-[#030D39]'}`}
-          >
+          <span className="text-xl font-extrabold tracking-tight text-[#030D39] leading-none flex items-center">
             Medivox
           </span>
-          <span className="hidden rounded-full bg-[#34E0FF]/15 px-2 py-0.5 text-xs font-semibold text-[#030D39] sm:inline-block">
+          <span className="hidden sm:inline-flex items-center justify-center rounded-full bg-[#34E0FF]/15 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-[#030D39]">
             AI Receptionist
           </span>
         </div>
 
         {/* Desktop links */}
-        <div className="hidden items-center gap-7 text-sm font-medium text-slate-600 md:flex">
+        <nav className="hidden items-center gap-8 text-sm font-medium text-slate-500 md:flex h-full">
           {navLinks.map((link) => (
             <a
               key={link.label}
               href={link.href}
-              className="transition-colors hover:text-[#030D39]"
+              className="transition-colors hover:text-[#030D39] inline-flex items-center h-full pt-1"
             >
               {link.label}
             </a>
           ))}
-        </div>
+        </nav>
 
         {/* Desktop CTAs */}
         <div className="hidden items-center gap-3 md:flex">
           <Link
             to="/login"
-            className="rounded-xl border border-slate-300 bg-transparent px-4 py-2 text-sm font-semibold text-[#030D39] transition-all hover:bg-[#030D39] hover:text-white hover:-translate-y-0.5"
+            className="inline-flex items-center justify-center rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-semibold text-[#030D39] transition-all hover:bg-[#030D39] hover:text-white hover:border-transparent"
           >
             Log in
           </Link>
           <Link
-            to="/get-started"
-            className="rounded-xl bg-[#34E0FF] px-4 py-2 text-sm font-bold text-[#030D39] shadow-cyan-glow transition-all hover:shadow-cyan-glow-hover hover:scale-[1.02]"
+            to="/signup"
+            className="inline-flex items-center justify-center rounded-xl bg-[#34E0FF] px-5 py-2.5 text-sm font-bold text-[#030D39] shadow-cyan-glow transition-all hover:shadow-cyan-glow-hover hover:scale-[1.02]"
           >
             Start Free Trial
           </Link>
@@ -72,24 +70,24 @@ export function Navbar() {
         {/* Mobile hamburger */}
         <button
           type="button"
-          className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 md:hidden"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 md:hidden"
           onClick={() => setMobileOpen((v) => !v)}
           aria-label="Toggle navigation menu"
         >
           {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
         </button>
-      </nav>
+      </div>
 
       {/* Mobile menu */}
       {mobileOpen && (
-        <div className="mt-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-lg md:hidden animate-drawer-in">
+        <div className="border-t border-slate-100 bg-white px-4 pb-4 pt-2 md:hidden">
           <div className="grid gap-1 text-sm">
             {navLinks.map((link) => (
               <a
                 key={link.label}
                 href={link.href}
                 onClick={() => setMobileOpen(false)}
-                className="rounded-xl px-3 py-2.5 font-medium text-slate-700 hover:bg-slate-50 hover:text-[#030D39]"
+                className="rounded-xl px-3 py-2.5 font-medium text-slate-700 hover:bg-slate-50"
               >
                 {link.label}
               </a>
@@ -103,7 +101,7 @@ export function Navbar() {
               Log in
             </Link>
             <Link
-              to="/get-started"
+              to="/signup"
               onClick={() => setMobileOpen(false)}
               className="rounded-xl bg-[#34E0FF] px-3 py-2.5 text-center font-bold text-[#030D39]"
             >
@@ -112,6 +110,6 @@ export function Navbar() {
           </div>
         </div>
       )}
-    </div>
+    </header>
   )
 }

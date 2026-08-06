@@ -1,0 +1,78 @@
+skill:
+  name: Building Medivox (medivox-be / medivox-fe)
+  trigger: Any task touching medivox-be or medivox-fe (features, bug fixes, refactors,
+    UI work, or full-stack wiring). Read these rules before writing code.
+  sections:
+    architecture_rules:
+    - No endpoint may use AllowAny; every view requires authentication.
+    - Every queryset must be clinic-scoped using ClinicScopedModelViewSet.
+    - Doctor scoping is an additional filter on top of clinic scoping.
+    - Concurrency-sensitive IDs/counters must use select_for_update on a guaranteed
+      counter row; never count-then-check or MAX(). Include concurrency tests.
+    - One email maps to one account, one role, one clinic. DOCTOR_ADMIN is signup-only
+      and roles never change through generic profile updates.
+    - Every clinic/patient model must include created_at, updated_at, and changed_by
+      using the shared audit mixin.
+    design_system:
+      theme: light
+      primary_color: '#030D39'
+      accent_colors:
+      - '#34E0FF'
+      - '#06b6d4'
+      rules:
+      - Navy is an accent surface, not a page background.
+      - Do not implement dark mode toggle.
+      - Landing page follows LANDING_PAGE_GUIDE.md.
+      - Console follows MEDIVOX_FRONTEND_BIBLE.md.
+      - Sidebar-only navigation, no top header.
+      - Profile menu at bottom of sidebar.
+      - Use lucide-react icons consistently.
+    testing:
+    - Reject unauthenticated requests.
+    - Reject cross-clinic access.
+    - Verify happy path.
+    - Concurrency-sensitive features require ThreadPoolExecutor tests.
+    - Every product rule requires an explicit test.
+    - Commit migrations for every new Django app.
+    failure_patterns:
+    - Do not hardcode frontend data.
+    - Every feature flag must have a consumer.
+    - Remove obsolete routing when replaced.
+    - Do not reintroduce removed fields.
+    - Commit requirements.txt and migrations.
+    roles_permissions:
+      roles:
+      - CLINIC_ADMIN
+      - DOCTOR
+      - RECEPTIONIST
+      - DOCTOR_ADMIN
+      rules:
+      - Shared permission classes belong in accounts/permissions.py.
+      - Use thin app-specific permission wrappers.
+      - PERMISSION_MATRIX.md is the source of truth.
+    ambiguity:
+      ask_product_for:
+      - Paywall decisions
+      - Role visibility
+      - Dashboard content
+      - Authentication or tenancy boundaries
+      engineer_decides:
+      - Implementation details within approved features
+    environment:
+      database: Postgres
+      testing:
+      - pytest
+      - pytest-django
+      - --reuse-db
+      linter: ruff
+      ci:
+      - lint
+      - migrate --check
+      - pytest
+      - dependency audit
+    reference_documents:
+    - MEDIVOX_FRONTEND_BIBLE.md
+    - LANDING_PAGE_GUIDE.md
+    - PERMISSION_MATRIX.md
+    - Approved SRS
+    - API_DOCUMENTATION.md

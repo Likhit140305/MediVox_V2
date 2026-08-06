@@ -68,6 +68,7 @@ class User(TrackedModel, AbstractBaseUser, PermissionsMixin):
 		default=MembershipStatus.ACTIVE,
 	)
 	is_clinic_admin = models.BooleanField(default=False)
+	is_doctor = models.BooleanField(default=False)
 	is_active = models.BooleanField(default=True)
 	is_staff = models.BooleanField(default=False)
 	is_verified = models.BooleanField(default=False)

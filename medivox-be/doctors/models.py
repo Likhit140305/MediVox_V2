@@ -28,3 +28,15 @@ class Doctor(ClinicScopedModel):
 
     def __str__(self) -> str:
         return f"Dr. {self.full_name}"
+
+class DoctorAbsence(ClinicScopedModel):
+    doctor = models.ForeignKey(Doctor, on_delete=models.CASCADE, related_name="absences")
+    start_date = models.DateField(db_index=True)
+    end_date = models.DateField(db_index=True)
+    reason = models.CharField(max_length=255, blank=True)
+    
+    class Meta:
+        ordering = ["start_date"]
+        indexes = [
+            models.Index(fields=["doctor", "start_date", "end_date"]),
+        ]

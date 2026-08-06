@@ -22,7 +22,10 @@ class IsClinicAdmin(AuthenticatedAndVerified):
     def has_permission(self, request, view):
         if not super().has_permission(request, view):
             return False
-        return request.user.role == User.Role.CLINIC_ADMIN or request.user.is_clinic_admin
+        
+        has_role = request.user.role == User.Role.CLINIC_ADMIN
+        is_admin = getattr(request.user, 'is_clinic_admin', False)
+        return has_role or is_admin
 
 
 class HasAnyRole(AuthenticatedAndVerified):
@@ -32,7 +35,13 @@ class HasAnyRole(AuthenticatedAndVerified):
     def has_permission(self, request, view):
         if not super().has_permission(request, view):
             return False
-        return not self.allowed_roles or request.user.role in self.allowed_roles
+        if not self.allowed_roles:
+            return True
+        if request.user.role in self.allowed_roles:
+            return True
+        if User.Role.DOCTOR in self.allowed_roles and getattr(request.user, 'is_doctor', False):
+            return True
+        return False
 
 
 class IsAdminOrDoctor(HasAnyRole):

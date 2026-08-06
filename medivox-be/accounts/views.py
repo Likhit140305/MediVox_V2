@@ -213,7 +213,7 @@ class MeView(APIView):
 		return Response(UserMeSerializer(request.user).data)
 
 
-class TeamView(APIView):
+class DashboardView(APIView):
 	permission_classes = [IsClinicAdmin]
 
 	def get(self, request):
@@ -336,13 +336,40 @@ class UserToggleAdminView(APIView):
 
 		log_auth_event(
 			request,
-			AuthEvent.EventType.USER_UPDATED,
+			AuthEvent.EventType.ROLE_CHANGED,
 			user=request.user,
 			email=target_user.email,
 			metadata={"target_user_id": target_user.pk, "is_clinic_admin": target_user.is_clinic_admin},
 		)
 		action = "granted" if target_user.is_clinic_admin else "revoked"
 		return Response({"detail": f"Admin rights {action} for {target_user.email}."})
+
+
+class UserToggleDoctorView(APIView):
+	permission_classes = [IsClinicAdmin]
+
+	def post(self, request, user_id: int):
+		try:
+			target_user = User.objects.get(pk=user_id, clinic=request.user.clinic)
+		except User.DoesNotExist:
+			return Response({"detail": "User not found."}, status=status.HTTP_404_NOT_FOUND)
+
+		target_user.is_doctor = not getattr(target_user, 'is_doctor', False)
+		target_user.save(update_fields=["is_doctor", "updated_at"])
+
+		if target_user.is_doctor and not hasattr(target_user, "doctor_profile"):
+			from doctors.models import Doctor
+			Doctor.objects.create(clinic=target_user.clinic, user=target_user, full_name=target_user.full_name)
+
+		log_auth_event(
+			request,
+			AuthEvent.EventType.ROLE_CHANGED,
+			user=request.user,
+			email=target_user.email,
+			metadata={"target_user_id": target_user.pk, "is_doctor": target_user.is_doctor},
+		)
+		action = "granted" if target_user.is_doctor else "revoked"
+		return Response({"detail": f"Doctor status {action} for {target_user.email}."})
 
 
 class InviteListCreateView(APIView):

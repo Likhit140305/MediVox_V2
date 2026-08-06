@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import { LogOut, User as UserIcon } from 'lucide-react'
 import { api } from '../lib/api'
 import { useUIStore } from '../store/uistore'
+import { useNavigate } from 'react-router-dom'
 
 interface AccountMenuProps {
   userName: string
@@ -11,12 +12,14 @@ interface AccountMenuProps {
   hasMultiRole?: boolean
   currentView?: string
   onSwitchView?: (view: string) => void
+  textClassName?: string
 }
 
-export default function AccountMenu({ userName, userEmail, userRole, align = 'right', hasMultiRole, currentView, onSwitchView }: AccountMenuProps) {
+export default function AccountMenu({ userName, userEmail, userRole, align = 'right', hasMultiRole, currentView, onSwitchView, textClassName }: AccountMenuProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [showConfirm, setShowConfirm] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
+  const navigate = useNavigate()
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -61,7 +64,7 @@ export default function AccountMenu({ userName, userEmail, userRole, align = 'ri
         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-sm font-bold text-white">
           {userName.slice(0, 1).toUpperCase()}
         </div>
-        <div className="min-w-0 flex-1 text-left">
+        <div className={`min-w-0 flex-1 text-left ${textClassName || ''}`}>
           <p className="truncate text-sm font-semibold text-slate-900">{userName}</p>
           <p className="truncate text-xs text-slate-500">{userRole ? userRole.replace('_', ' ') : 'Account'}</p>
         </div>
@@ -88,6 +91,7 @@ export default function AccountMenu({ userName, userEmail, userRole, align = 'ri
                   onClick={() => {
                     setIsOpen(false)
                     onSwitchView(currentView === 'clinic_admin' ? 'doctor' : 'clinic_admin')
+                    navigate('/app/dashboard')
                   }}
                 >
                   Switch to {currentView === 'clinic_admin' ? 'Doctor Workspace' : 'Admin Console'}

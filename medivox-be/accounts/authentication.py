@@ -29,4 +29,7 @@ class CookieJWTAuthentication(JWTAuthentication):
     def _enforce_csrf(self, request):
         check = CSRFCheck(lambda req: None)
         check.process_request(request)
-        return check.process_view(request, None, (), {})
+        reason = check.process_view(request, None, (), {})
+        if reason:
+            print(f"CSRF Failure Reason: {reason}, Headers: {request.headers.get('X-CSRFToken')}")
+        return reason

@@ -6,7 +6,7 @@ export function Hero() {
   const { ref, inView } = useInView()
 
   return (
-    <section className="relative mx-auto max-w-6xl px-4 pb-24 pt-16 sm:px-6 lg:px-8 font-jakarta">
+    <section className="relative mx-auto max-w-6xl px-4 pb-20 pt-10 sm:px-6 lg:px-8 font-jakarta">
       {/* Soft background glow on light canvas */}
       <div className="pointer-events-none absolute left-1/4 top-0 -z-10 h-[500px] w-[600px] -translate-x-1/2 rounded-full bg-[#34E0FF]/10 blur-[140px]" />
       <div className="pointer-events-none absolute right-1/4 top-32 -z-10 h-[350px] w-[400px] rounded-full bg-[#030D39]/5 blur-[100px]" />
@@ -39,7 +39,7 @@ export function Hero() {
 
           <div className="mt-8 flex flex-wrap gap-4">
             <Link
-              to="/get-started"
+              to="/signup"
               className="inline-flex items-center gap-2 rounded-xl bg-[#34E0FF] px-6 py-3.5 text-base font-bold text-[#030D39] shadow-cyan-glow transition-all hover:shadow-cyan-glow-hover hover:scale-[1.02]"
             >
               Start Free Trial <ArrowRight className="h-4 w-4" />

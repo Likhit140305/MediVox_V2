@@ -6,8 +6,10 @@ import { useEffect, useState } from 'react'
 import { api } from '../lib/api'
 
 export default function PatientDrawer() {
-  const { selectedPatient, setSelectedPatientId } = useUIStore()
+  const { selectedPatient, setSelectedPatientId, setSelectedPatient } = useUIStore()
   const [patientData, setPatientData] = useState<any>(null)
+  const [notes, setNotes] = useState('')
+  const [isSaving, setIsSaving] = useState(false)
 
   // Fetch patient details when selectedPatient changes
   useEffect(() => {
@@ -19,8 +21,9 @@ export default function PatientDrawer() {
     // For simplicity, we always fetch when selectedPatient changes
     const fetchPatient = async () => {
       try {
-        const res = await api.get(`/api/v1/patients/${selectedPatient.id}/`)
+        const res = await api.get(`/patients/${selectedPatient.id}/`)
         setPatientData(res.data)
+        setNotes(res.data.notes || '')
       } catch (err: any) {
         console.error('Failed to fetch patient', err)
       }
@@ -30,6 +33,25 @@ export default function PatientDrawer() {
 
   if (!selectedPatient) return null
 
+  const closeDrawer = () => {
+    setSelectedPatientId(null)
+    setSelectedPatient(null)
+  }
+
+  const saveNotes = async () => {
+    if (!patientData) return
+    setIsSaving(true)
+    try {
+      await api.patch(`/patients/${selectedPatient.id}/`, { notes })
+      setPatientData({ ...patientData, notes })
+      useUIStore.getState().addToast('Patient notes saved successfully', 'success')
+    } catch (err) {
+      useUIStore.getState().addToast('Failed to save notes', 'error')
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
   const patient = patientData ?? selectedPatient
 
   return (
@@ -37,7 +59,7 @@ export default function PatientDrawer() {
       <button
         aria-label="Close patient drawer"
         className="absolute inset-0 bg-slate-900/20"
-        onClick={() => setSelectedPatientId(null)}
+        onClick={closeDrawer}
       />
       <section className="relative flex h-full w-full max-w-lg flex-col overflow-y-auto border-l border-slate-200 bg-white p-6 shadow-2xl animate-drawer-in">
         <div className="flex items-start justify-between border-b border-slate-100 pb-4">
@@ -60,7 +82,7 @@ export default function PatientDrawer() {
           </div>
           <button
             aria-label="Close"
-            onClick={() => setSelectedPatientId(null)}
+            onClick={closeDrawer}
             className="h-5 w-5 text-slate-400"
           >
             <X className="h-5 w-5" />
@@ -85,6 +107,22 @@ export default function PatientDrawer() {
         </div>
 
         <div className="space-y-6">
+          <div className="border-t pt-4">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+              Medical History & Notes
+            </h3>
+            <textarea
+              className="w-full min-h-[100px] rounded-xl border border-slate-300 p-3 text-sm focus:border-slate-400 focus:ring-0"
+              placeholder="e.g. Diagnosed with Type 2 Diabetes, prescribed Metformin 500mg..."
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+            />
+            <div className="mt-2 flex justify-end">
+              <Button size="sm" variant="primary" onClick={saveNotes} disabled={isSaving}>
+                {isSaving ? 'Saving...' : 'Save Notes'}
+              </Button>
+            </div>
+          </div>
           {/* Placeholder for timelines */}
           <div className="border-t pt-4">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">

@@ -22,6 +22,7 @@ class SignupSerializer(serializers.Serializer):
     full_name = serializers.CharField(max_length=255)
     email = serializers.EmailField()
     password = serializers.CharField(write_only=True, min_length=10)
+    is_also_doctor = serializers.BooleanField(required=False, default=False)
 
     def validate_password(self, value):
         _enforce_strong_password(value)
@@ -81,8 +82,17 @@ class UserUpdateSerializer(serializers.ModelSerializer):
 class UserMeSerializer(serializers.ModelSerializer):
     clinic_name = serializers.CharField(source="clinic.name", allow_null=True)
     doctor_profile_id = serializers.IntegerField(source="doctor_profile.id", allow_null=True, read_only=True)
+    clinic_plan = serializers.SerializerMethodField()
 
     class Meta:
         model = User
-        fields = ("id", "email", "full_name", "role", "membership_status", "is_clinic_admin", "is_active", "is_verified", "clinic", "clinic_name", "doctor_profile_id")
+        fields = ("id", "email", "full_name", "role", "membership_status", "is_clinic_admin", "is_doctor", "is_active", "is_verified", "clinic", "clinic_name", "doctor_profile_id", "clinic_plan")
+
+    def get_clinic_plan(self, obj):
+        if obj.clinic_id:
+            from subscriptions.models import ClinicEntitlement
+            entitlement = ClinicEntitlement.objects.filter(clinic_id=obj.clinic_id).first()
+            if entitlement:
+                return entitlement.plan.name
+        return "trial"
 

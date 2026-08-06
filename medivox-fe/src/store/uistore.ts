@@ -3,6 +3,12 @@ import { create } from 'zustand'
 export type ConsoleTab = 'dashboard' | 'leads' | 'followups' | 'calllogs' | 'livequeue' | 'patients' | 'doctors' | 'calendar' | 'settings'
 export type UserRole = 'clinic_admin' | 'doctor' | 'receptionist'
 
+export type Toast = {
+  id: string
+  message: string
+  type?: 'success' | 'info' | 'warning' | 'error'
+}
+
 type UIState = {
   activeTab: ConsoleTab
   isSidebarOpen: boolean
@@ -11,6 +17,8 @@ type UIState = {
   selectedDoctor: string
   selectedLocation: string
   userRole: UserRole
+  toasts: Toast[]
+  refreshTick: number
 }
 
 type UIActions = {
@@ -21,6 +29,9 @@ type UIActions = {
   setSelectedDoctor: (selectedDoctor: string) => void
   setSelectedLocation: (selectedLocation: string) => void
   setUserRole: (userRole: UserRole) => void
+  addToast: (message: string, type?: Toast['type']) => void
+  removeToast: (id: string) => void
+  triggerRefresh: () => void
   reset: () => void
 }
 
@@ -32,6 +43,8 @@ const initialState: UIState = {
   selectedDoctor: 'Dr. Rao',
   selectedLocation: 'Sunrise Polyclinic',
   userRole: 'receptionist',
+  toasts: [],
+  refreshTick: 0,
 }
 
 export const useUIStore = create<UIState & UIActions>((set) => ({
@@ -43,5 +56,12 @@ export const useUIStore = create<UIState & UIActions>((set) => ({
   setSelectedDoctor: (selectedDoctor) => set({ selectedDoctor }),
   setSelectedLocation: (selectedLocation) => set({ selectedLocation }),
   setUserRole: (userRole) => set({ userRole }),
+  addToast: (message, type = 'info') => set((state) => ({ 
+    toasts: [...state.toasts, { id: Math.random().toString(36).substring(7), message, type }] 
+  })),
+  removeToast: (id) => set((state) => ({ 
+    toasts: state.toasts.filter(t => t.id !== id) 
+  })),
+  triggerRefresh: () => set((state) => ({ refreshTick: state.refreshTick + 1 })),
   reset: () => set(initialState)
 }))

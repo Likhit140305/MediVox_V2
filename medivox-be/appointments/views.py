@@ -100,3 +100,72 @@ class AppointmentViewSet(ClinicScopedModelViewSet):
             )
             
         return Response({"detail": "Appointment marked over and details saved."})
+
+    @action(detail=False, methods=["post"], url_path="walkin/suggest")
+    def suggest_walkin(self, request):
+        doctor_id = request.data.get("doctor")
+        starts_at_str = request.data.get("starts_at")
+        duration_minutes = int(request.data.get("duration_minutes", 15))
+
+        if not doctor_id or not starts_at_str:
+            return Response({"error": "doctor and starts_at are required."}, status=400)
+
+        from django.utils import timezone
+        from doctors.models import Doctor
+        from appointments.services import suggest_walkin_shifts
+
+        doctor = Doctor.objects.filter(id=doctor_id, clinic=request.user.clinic).first()
+        if not doctor:
+            return Response({"error": "Doctor not found."}, status=404)
+
+        starts_at = timezone.datetime.fromisoformat(starts_at_str)
+        shifts = suggest_walkin_shifts(doctor, starts_at, duration_minutes)
+        return Response({"shifts": shifts})
+
+    @action(detail=False, methods=["post"], url_path="walkin/confirm")
+    def confirm_walkin(self, request):
+        doctor_id = request.data.get("doctor")
+        patient_id = request.data.get("patient")
+        starts_at_str = request.data.get("starts_at")
+        duration_minutes = int(request.data.get("duration_minutes", 15))
+        reason = request.data.get("reason", "")
+        priority = request.data.get("priority", "normal")
+        confirmed_shifts = request.data.get("confirmed_shifts", [])
+
+        if not doctor_id or not patient_id or not starts_at_str:
+            return Response({"error": "doctor, patient, and starts_at are required."}, status=400)
+
+        from django.utils import timezone
+        from doctors.models import Doctor
+        from patients.models import Patient
+        from appointments.services import execute_walkin_and_shifts
+        from queue_mgmt.views import broadcast_queue_update
+
+        doctor = Doctor.objects.filter(id=doctor_id, clinic=request.user.clinic).first()
+        patient = Patient.objects.filter(id=patient_id, clinic=request.user.clinic).first()
+        if not doctor or not patient:
+            return Response({"error": "Doctor or Patient not found."}, status=404)
+
+        starts_at = timezone.datetime.fromisoformat(starts_at_str)
+        walkin, shifted_appts = execute_walkin_and_shifts(
+            clinic=request.user.clinic,
+            doctor=doctor,
+            patient=patient,
+            starts_at=starts_at,
+            duration_minutes=duration_minutes,
+            reason=reason,
+            priority=priority,
+            confirmed_shifts=confirmed_shifts
+        )
+
+        walkin_data = self.get_serializer(walkin).data
+        broadcast_queue_update(doctor.id, "appointment.created", walkin_data)
+
+        for appt in shifted_appts:
+            appt_data = self.get_serializer(appt).data
+            broadcast_queue_update(doctor.id, "appointment.shifted", appt_data)
+
+        return Response({
+            "walkin": walkin_data,
+            "shifted_count": len(shifted_appts)
+        })

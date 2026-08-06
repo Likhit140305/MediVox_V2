@@ -1,6 +1,6 @@
 from datetime import date
 
-from django.db import transaction
+from django.db import transaction, models
 from django.utils import timezone
 import django_filters
 from django_filters.rest_framework import DjangoFilterBackend
@@ -10,9 +10,24 @@ from rest_framework.response import Response
 from rest_framework.pagination import PageNumberPagination
 
 from common.api import ClinicScopedModelViewSet
-from accounts.permissions import IsDoctorOnly, IsDoctorOrReceptionistOnly, IsReceptionistOnly
+from accounts.permissions import IsDoctorOnly, IsDoctorOrReceptionistOnly, IsReceptionistOnly, IsClinicAdmin
 from queue_mgmt.models import QueueToken
 from queue_mgmt.serializers import QueueTokenSerializer
+
+from channels.layers import get_channel_layer
+from asgiref.sync import async_to_sync
+
+def broadcast_queue_update(doctor_id, event_type, payload):
+    channel_layer = get_channel_layer()
+    if channel_layer:
+        async_to_sync(channel_layer.group_send)(
+            f"doctor_queue_{doctor_id}",
+            {
+                "type": "queue_message",  # Must match the method in consumer
+                "event": event_type,
+                "payload": payload
+            }
+        )
 
 
 class QueueTokenFilter(django_filters.FilterSet):
@@ -37,7 +52,7 @@ class StandardResultsSetPagination(PageNumberPagination):
 class QueueTokenViewSet(ClinicScopedModelViewSet):
     queryset = QueueToken.objects.select_related("patient", "doctor", "appointment")
     serializer_class = QueueTokenSerializer
-    permission_classes = [IsDoctorOrReceptionistOnly]
+    permission_classes = [IsClinicAdmin | IsDoctorOrReceptionistOnly]
     filterset_class = QueueTokenFilter
     search_fields = ["patient__full_name", "doctor__full_name"]
     ordering_fields = ["service_date", "token_number", "status", "created_at"]
@@ -46,11 +61,22 @@ class QueueTokenViewSet(ClinicScopedModelViewSet):
 
     def get_permissions(self):
         if self.action in {"check_in", "call_next"}:
-            return [IsReceptionistOnly()]
+            return [IsClinicAdmin | IsReceptionistOnly()]
         if self.action == "mark_seen":
             return [IsDoctorOnly()]
         return super().get_permissions()
 
+    def perform_create(self, serializer):
+        doctor = serializer.validated_data.get("doctor")
+        service_date = serializer.validated_data.get("service_date")
+        
+        # Calculate next token number
+        max_token = QueueToken.objects.filter(
+            doctor=doctor, service_date=service_date
+        ).aggregate(models.Max('token_number'))['token_number__max'] or 0
+        
+        serializer.save(clinic=self.request.user.clinic, token_number=max_token + 1)
+        broadcast_queue_update(serializer.instance.doctor_id, "queue.created", self.get_serializer(serializer.instance).data)
     def get_queryset(self):
         queryset = super().get_queryset()
         service_date = self.request.query_params.get("service_date")
@@ -77,18 +103,25 @@ class QueueTokenViewSet(ClinicScopedModelViewSet):
         token = self.get_object()
         if token.status != QueueToken.Status.WAITING:
             return Response({"detail": "Only waiting tokens can be checked in."}, status=409)
+        token.status = QueueToken.Status.CHECKED_IN
         token.checked_in_at = timezone.now()
-        token.save(update_fields=["checked_in_at", "updated_at", "changed_by"])
-        return Response(self.get_serializer(token).data)
+        token.save(update_fields=["status", "checked_in_at", "updated_at", "changed_by"])
+        
+        data = self.get_serializer(token).data
+        broadcast_queue_update(token.doctor_id, "queue.updated", data)
+        return Response(data)
 
     @action(detail=True, methods=["post"])
     def mark_seen(self, request, pk=None):
         token = self.get_object()
-        if token.status not in (QueueToken.Status.WAITING, QueueToken.Status.SERVING):
-            return Response({"detail": "Only waiting or serving tokens can be completed."}, status=409)
-        token.status, token.served_at = QueueToken.Status.SEEN, timezone.now()
+        if token.status in (QueueToken.Status.COMPLETED, QueueToken.Status.SKIPPED):
+            return Response({"detail": "Token is already completed or skipped."}, status=409)
+        token.status, token.served_at = QueueToken.Status.COMPLETED, timezone.now()
         token.save(update_fields=["status", "served_at", "updated_at", "changed_by"])
-        return Response(self.get_serializer(token).data)
+        
+        data = self.get_serializer(token).data
+        broadcast_queue_update(token.doctor_id, "queue.completed", data)
+        return Response(data)
 
     @action(detail=False, methods=["post"])
     def call_next(self, request):
@@ -98,10 +131,20 @@ class QueueTokenViewSet(ClinicScopedModelViewSet):
             return Response({"detail": "doctor is required."}, status=400)
         with transaction.atomic():
             queryset = self.get_queryset().select_for_update().filter(doctor_id=doctor_id, service_date=service_date)
-            queryset.filter(status=QueueToken.Status.SERVING).update(status=QueueToken.Status.SEEN, served_at=timezone.now())
-            next_token = queryset.filter(status=QueueToken.Status.WAITING).order_by("token_number").first()
+            # Update currently called/in consultation to completed if any
+            active = queryset.filter(status__in=[QueueToken.Status.CALLED, QueueToken.Status.IN_CONSULTATION])
+            for active_token in active:
+                active_token.status = QueueToken.Status.COMPLETED
+                active_token.served_at = timezone.now()
+                active_token.save(update_fields=["status", "served_at", "updated_at", "changed_by"])
+                broadcast_queue_update(doctor_id, "queue.completed", self.get_serializer(active_token).data)
+                
+            next_token = queryset.filter(status__in=[QueueToken.Status.WAITING, QueueToken.Status.CHECKED_IN]).order_by("token_number").first()
             if next_token is None:
                 return Response({"detail": "No waiting tokens."}, status=404)
-            next_token.status = QueueToken.Status.SERVING
+            next_token.status = QueueToken.Status.CALLED
             next_token.save(update_fields=["status", "updated_at", "changed_by"])
-        return Response(self.get_serializer(next_token).data)
+            
+        data = self.get_serializer(next_token).data
+        broadcast_queue_update(doctor_id, "queue.updated", data)
+        return Response(data)

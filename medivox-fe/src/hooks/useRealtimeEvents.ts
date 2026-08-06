@@ -1,0 +1,96 @@
+import { useEffect, useRef, useState } from 'react'
+import { useUIStore } from '../store/uistore'
+
+const WS_URL = 'ws://localhost:8001/ws/events/'
+
+type EventPayload = {
+  type: string
+  data: any
+}
+
+export function useRealtimeEvents(onEvent?: (event: EventPayload) => void) {
+  const [isConnected, setIsConnected] = useState(false)
+  const wsRef = useRef<WebSocket | null>(null)
+  const reconnectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const { addToast } = useUIStore()
+
+  useEffect(() => {
+    let active = true
+    const token = localStorage.getItem('access_token') // Adjust based on how auth is handled
+
+    const connect = () => {
+      if (!active) return
+
+      // We pass the token as a query param so the backend middleware can pick it up
+      // In JWTAuthMiddleware, it usually expects a query parameter or header
+      // If we use httpOnly cookies, this isn't strictly necessary.
+      // Assuming cookie-based or query-param based. Let's pass it in query if available.
+      const url = token ? `${WS_URL}?token=${token}` : WS_URL
+      
+      const ws = new WebSocket(url)
+      wsRef.current = ws
+
+      ws.onopen = () => {
+        if (active) {
+          setIsConnected(true)
+          if (reconnectTimeoutRef.current) {
+            clearTimeout(reconnectTimeoutRef.current)
+            reconnectTimeoutRef.current = null
+          }
+        }
+      }
+
+      ws.onmessage = (event) => {
+        if (!active) return
+        try {
+          const payload = JSON.parse(event.data) as EventPayload
+          
+          if (payload.type === 'connection.established') {
+            console.log('Real-time events connected.')
+            return
+          }
+
+          if (onEvent) {
+            onEvent(payload)
+          }
+
+          // Generic handling for appointment updates
+          if (payload.type === 'appointment.updated' || payload.type === 'appointment.created') {
+            const time = new Intl.DateTimeFormat('en-IN', { timeStyle: 'short' }).format(new Date(payload.data.starts_at))
+            const msg = `Appointment with ${payload.data.patient_name} ${payload.type === 'appointment.created' ? 'created for' : 'moved to'} ${time}.`
+            
+            addToast(msg, 'success')
+          }
+
+        } catch (e) {
+          console.error('Failed to parse websocket message', e)
+        }
+      }
+
+      ws.onclose = () => {
+        if (active) {
+          setIsConnected(false)
+          // Attempt to reconnect after 3 seconds
+          reconnectTimeoutRef.current = setTimeout(() => connect(), 3000)
+        }
+      }
+
+      ws.onerror = (err) => {
+        console.error('WebSocket error:', err)
+        ws.close()
+      }
+    }
+
+    connect()
+
+    return () => {
+      active = false
+      if (reconnectTimeoutRef.current) clearTimeout(reconnectTimeoutRef.current)
+      if (wsRef.current) {
+        wsRef.current.close()
+      }
+    }
+  }, [addToast, onEvent])
+
+  return { isConnected }
+}

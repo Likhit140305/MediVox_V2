@@ -18,3 +18,12 @@ class Patient(ClinicScopedModel):
         ordering = ["full_name", "id"]
         constraints = [models.UniqueConstraint(fields=["clinic", "phone"], name="uniq_patient_phone_per_clinic")]
         indexes = [models.Index(fields=["clinic", "full_name"])]
+
+class MessageLog(ClinicScopedModel):
+    class Method(models.TextChoices): SMS="sms", "SMS"; WHATSAPP="whatsapp", "WhatsApp"; EMAIL="email", "Email"
+    patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name="messages")
+    method = models.CharField(max_length=20, choices=Method.choices, default=Method.SMS)
+    message_text = models.TextField()
+    is_sent = models.BooleanField(default=True)
+    class Meta:
+        ordering = ["-created_at"]

@@ -97,9 +97,7 @@ body {
 .rbc-custom-theme .rbc-today {
   @apply bg-blue-50/30;
 }
-.rbc-custom-theme .rbc-event {
-  @apply bg-transparent p-0 border-0 focus:outline-none;
-}
+
 .rbc-custom-theme .rbc-allday-cell {
   @apply hidden;
 }

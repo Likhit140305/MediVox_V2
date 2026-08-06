@@ -1,6 +1,6 @@
-import { useEffect, useRef, useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Routes, Route, Navigate, useLocation } from 'react-router-dom'
-import { ArrowRight, CalendarDays, ClipboardList, Clock3, Edit2, RefreshCw, Shield, Sparkles, Users } from 'lucide-react'
+import { ArrowRight, Edit2, RefreshCw, Sparkles, LayoutDashboard } from 'lucide-react'
 
 import teamIcon from '../../icons/team-svgrepo-com.svg'
 import calendarIcon from '../../icons/calendar-alt-svgrepo-com.svg'
@@ -20,6 +20,14 @@ import { DateTimePickerAmPm } from '../components/ui/DateTimePickerAmPm'
 import AccountMenu from '../components/AccountMenu'
 import { CalendarView } from '../components/CalendarView'
 import Settings from './Settings'
+import DoctorDashboard from './DoctorDashboard'
+import ReceptionistDashboard from './ReceptionistDashboard'
+import CallLogs from './CallLogs'
+import PatientDrawer from '../components/PatientDrawer'
+import { useQueueWebSocket } from '../lib/useWebSocket'
+import { ToastContainer } from '../components/ToastContainer'
+import { useRealtimeEvents } from '../hooks/useRealtimeEvents'
+import { useUIStore } from '../store/uistore'
 
 type Role = 'clinic_admin' | 'doctor' | 'receptionist'
 
@@ -31,8 +39,10 @@ type MeDto = {
   clinic_name: string | null
   membership_status?: 'active' | 'invited' | 'suspended' | 'archived'
   is_clinic_admin?: boolean
+  is_doctor?: boolean
   is_active?: boolean
   doctor_profile_id?: number | null
+  clinic_plan?: string
 }
 
 type TeamSummaryDto = {
@@ -189,6 +199,16 @@ function useCurrentUser() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
+  const reloadUser = async () => {
+    try {
+      const response = await api.get('/auth/me/')
+      setUser(response.data as MeDto)
+    } catch {
+      setUser(null)
+      setError('Please login to continue.')
+    }
+  }
+
   useEffect(() => {
     let active = true
     const load = async () => {
@@ -214,14 +234,12 @@ function useCurrentUser() {
     }
   }, [])
 
-  return { user, loading, error }
+  return { user, loading, error, reloadUser }
 }
 
 function WorkspaceShell({
   user,
   title,
-  eyebrow,
-  accent,
   nav,
   children,
   hasMultiRole,
@@ -230,8 +248,6 @@ function WorkspaceShell({
 }: {
   user: MeDto
   title: string
-  eyebrow: string
-  accent: string
   nav: Array<{ label: string; href?: string; onClick?: () => void; icon: ReactNode }>
   children: ReactNode
   hasMultiRole?: boolean
@@ -239,60 +255,79 @@ function WorkspaceShell({
   onSwitchView?: (view: string) => void
 }) {
   const location = useLocation()
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false)
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <div className="grid min-h-screen lg:grid-cols-[256px_1fr]">
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex">
+      {/* Fixed Hamburger Toggle Button - Mobile Only */}
+      <button 
+        onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+        className="lg:hidden fixed top-3 left-4 z-50 p-2 text-slate-500 hover:text-slate-900 bg-white rounded-lg hover:bg-slate-100 transition-colors shadow-sm border border-slate-200"
+      >
+        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
 
-        {/* ── Sidebar ─────────────────────────────────────────── */}
-        <aside className="sticky top-0 h-screen flex flex-col border-b border-slate-200 bg-white lg:border-b-0 lg:border-r lg:border-slate-200">
-
-          {/* Branding header — small, clean */}
-          <div className="flex items-center gap-3 border-b border-slate-100 px-4 py-4">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-900 text-sm font-bold text-white">
+      {/* ── Sidebar ─────────────────────────────────────────── */}
+      <aside 
+        className={`group fixed inset-y-0 left-0 z-40 flex flex-col border-r border-slate-200 bg-white transition-all duration-300 ease-in-out transform ${
+          isSidebarOpen ? 'translate-x-0 w-64' : '-translate-x-full lg:translate-x-0 lg:w-[68px] hover:w-64 overflow-hidden'
+        }`}
+      >
+          {/* Branding header — add padding-left to clear the hamburger button on mobile */}
+          <div className="flex items-center gap-3 border-b border-slate-100 pl-16 lg:pl-[18px] pr-4 h-[60px] shrink-0">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-sm font-bold text-white">
               M
             </div>
-            <div>
-              <p className="text-sm font-bold leading-none text-slate-900">Medivox</p>
-              <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            <div className="overflow-hidden whitespace-nowrap transition-opacity duration-300 opacity-100 lg:opacity-0 group-hover:opacity-100">
+              <p className="text-sm font-bold leading-none text-slate-900 truncate">Medivox</p>
+              <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 truncate">
                 {title}
               </p>
             </div>
           </div>
 
           {/* Nav links — grow to fill space */}
-          <nav className="flex-1 space-y-1 overflow-y-auto p-3">
+          <nav className="flex-1 space-y-1 overflow-y-auto p-3 overflow-x-hidden">
             {nav.map((item) => {
               const isActive = item.href ? location.pathname === item.href : false
+              const content = (
+                <>
+                  <span className={`shrink-0 flex items-center justify-center h-5 w-5 ${isActive ? 'text-slate-700' : 'text-slate-400'}`}>
+                    {item.icon}
+                  </span>
+                  <span className="whitespace-nowrap transition-opacity duration-300 opacity-100 lg:opacity-0 group-hover:opacity-100">
+                    {item.label}
+                  </span>
+                </>
+              )
               return item.href ? (
                 <Link
                   key={item.label}
                   to={item.href}
-                  className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${isActive
+                  className={`flex items-center gap-3 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors ${isActive
                       ? 'bg-slate-100 text-slate-900'
                       : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                     }`}
                 >
-                  <span className={`h-4 w-4 ${isActive ? 'text-slate-700' : 'text-slate-400'}`}>
-                    {item.icon}
-                  </span>
-                  {item.label}
+                  {content}
                 </Link>
               ) : (
                 <button
                   key={item.label}
                   type="button"
                   onClick={item.onClick}
-                  className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+                  className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
                 >
-                  <span className="h-4 w-4 text-slate-400">{item.icon}</span>
-                  {item.label}
+                  {content}
                 </button>
               )
             })}
           </nav>
 
           {/* User profile strip — full width, pinned to bottom */}
-          <div className="border-t border-slate-100">
+          <div className="border-t border-slate-100 shrink-0 w-64">
             <AccountMenu
               userName={user.full_name}
               userEmail={user.email}
@@ -301,15 +336,30 @@ function WorkspaceShell({
               hasMultiRole={hasMultiRole}
               currentView={currentView}
               onSwitchView={onSwitchView}
+              textClassName="whitespace-nowrap transition-opacity duration-300 opacity-100 lg:opacity-0 group-hover:opacity-100"
             />
           </div>
         </aside>
 
+        {/* Overlay for mobile when sidebar is open */}
+        {isSidebarOpen && (
+          <div 
+            className="fixed inset-0 bg-slate-900/20 z-30 lg:hidden backdrop-blur-sm transition-opacity"
+            onClick={() => setIsSidebarOpen(false)}
+          />
+        )}
+
         {/* ── Main content ─────────────────────────────────────── */}
-        <main className="space-y-6 p-4 md:p-6 lg:p-8">
-          {children}
-        </main>
-      </div>
+        <div className={`flex-1 flex flex-col min-h-screen transition-all duration-300 ease-in-out ${isSidebarOpen ? 'lg:ml-[68px]' : 'lg:ml-[68px] ml-0'}`}>
+          {/* Invisible spacer for mobile/closed state to prevent content from going under the hamburger button */}
+          <div className="h-[60px] w-full shrink-0 lg:hidden" />
+          
+          <main className="flex-1 space-y-6 p-4 md:p-6 lg:p-8 lg:pt-2">
+            {children}
+          </main>
+          <ToastContainer />
+          <PatientDrawer />
+        </div>
     </div>
   )
 }
@@ -346,7 +396,7 @@ type InviteDto = {
   created_at: string
 }
 
-function AdminConsole({ user, hasMultiRole, currentView, onSwitchView }: { user: MeDto; hasMultiRole?: boolean; currentView?: string; onSwitchView?: (v: string) => void }) {
+function AdminConsole({ user, hasMultiRole, currentView, onSwitchView, reloadUser }: { user: MeDto; hasMultiRole?: boolean; currentView?: string; onSwitchView?: (v: string) => void; reloadUser?: () => Promise<void> }) {
   const [team, setTeam] = useState<TeamSummaryDto | null>(null)
   const [invites, setInvites] = useState<InviteDto[]>([])
   const [patients, setPatients] = useState<PatientDto[]>([])
@@ -357,20 +407,7 @@ function AdminConsole({ user, hasMultiRole, currentView, onSwitchView }: { user:
   const [inviteEmail, setInviteEmail] = useState('')
   const [inviteRole, setInviteRole] = useState<'doctor' | 'receptionist'>('doctor')
   const [upgradePlan, setUpgradePlan] = useState('growth')
-  const [status, setStatus] = useState('')
-  const [statusVisible, setStatusVisible] = useState(false)
-  const statusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  const showStatus = (msg: string) => {
-    setStatus(msg)
-    setStatusVisible(true)
-    if (statusTimerRef.current) clearTimeout(statusTimerRef.current)
-    statusTimerRef.current = setTimeout(() => {
-      setStatusVisible(false)
-    }, 4000)
-  }
-
-  useEffect(() => () => { if (statusTimerRef.current) clearTimeout(statusTimerRef.current) }, [])
+  const { addToast } = useUIStore()
 
   const [loading, setLoading] = useState(true)
 
@@ -378,7 +415,7 @@ function AdminConsole({ user, hasMultiRole, currentView, onSwitchView }: { user:
     setLoading(true)
     try {
       const [teamRes, subscriptionRes, configRes, templatesRes, executionsRes, invitesRes, patientsRes] = await Promise.all([
-        api.get('/accounts/team/'),
+        api.get('/accounts/dashboard/'),
         api.get('/subscriptions/summary/'),
         api.get('/clinics/configuration/'),
         api.get('/reports/templates/'),
@@ -393,7 +430,7 @@ function AdminConsole({ user, hasMultiRole, currentView, onSwitchView }: { user:
       setClinicConfig((configRes.data ?? null) as Record<string, unknown> | null)
       setReports({ templates: unwrapList<ReportTemplateDto>(templatesRes.data), executions: unwrapList<ReportExecutionDto>(executionsRes.data) })
     } catch {
-      showStatus('Could not load admin data.')
+      addToast('Could not load admin data.', 'error')
     } finally {
       setLoading(false)
     }
@@ -412,23 +449,25 @@ function AdminConsole({ user, hasMultiRole, currentView, onSwitchView }: { user:
     if (!clinicConfig) return
     try {
       await api.patch('/clinics/configuration/', clinicConfig)
-      showStatus('Configuration saved successfully.')
+      addToast('Configuration saved successfully.', 'success')
       setIsEditingConfig(false)
       await load()
-    } catch {
-      showStatus('Failed to save configuration.')
+    } catch (err: any) {
+      addToast('Failed to update settings.', 'error')
     }
   }
+
+
 
   const sendInvite = async (event: FormEvent) => {
     event.preventDefault()
     try {
       await api.post('/accounts/invites/', { email: inviteEmail, role: inviteRole })
       setInviteEmail('')
-      showStatus('Invitation sent.')
+      addToast('Invitation sent.', 'success')
       await load()
     } catch {
-      showStatus('Could not send invitation. Check seat limits and email availability.')
+      addToast('Could not send invitation. Check seat limits and email availability.', 'error')
     }
   }
 
@@ -437,25 +476,25 @@ function AdminConsole({ user, hasMultiRole, currentView, onSwitchView }: { user:
       await api.post('/subscriptions/upgrade/', { plan })
       setUpgradePlan(plan)
       await load()
-      showStatus(`Subscription switched to ${plan}.`)
+      addToast(`Subscription switched to ${plan}.`, 'success')
     } catch (error: any) {
       if (error.response?.data) {
-        showStatus(`Could not change plan: ${JSON.stringify(error.response.data)}`)
+        addToast(`Could not change plan: ${JSON.stringify(error.response.data)}`, 'error')
       } else {
-        showStatus(`Could not change plan: ${error.message}`)
+        addToast(`Could not change plan: ${error.message}`, 'error')
       }
     }
   }
 
   const toggleMember = async (member: MeDto) => {
     const isActive = member.membership_status === 'active' || member.is_active !== false;
-    const endpoint = isActive ? `/accounts/users/${member.id}/deactivate/` : `/accounts/users/${member.id}/reactivate/`
+    const endpoint = isActive ? `/auth/users/${member.id}/deactivate/` : `/auth/users/${member.id}/reactivate/`
     try {
       await api.post(endpoint)
-      showStatus(`${member.full_name} updated.`)
+      addToast(`${member.full_name} updated.`, 'success')
       await load()
     } catch {
-      showStatus('Could not update the team member.')
+      addToast('Could not update the team member.', 'error')
     }
   }
 
@@ -463,10 +502,8 @@ function AdminConsole({ user, hasMultiRole, currentView, onSwitchView }: { user:
     <WorkspaceShell
       user={user}
       title="Admin Console"
-      eyebrow="Clinic setup, invites, billing, configuration, and reports live here."
-      accent="from-slate-950 via-slate-800 to-emerald-700"
       nav={[
-        { label: 'Team and invites', href: '/app/team', icon: <img src={teamIcon} alt="Team" className="h-4 w-4 opacity-70" /> },
+        { label: 'Dashboard', href: '/app/dashboard', icon: <img src={teamIcon} alt="Team" className="h-4 w-4 opacity-70" /> },
         { label: 'Calendar', href: '/app/calendar', icon: <img src={calendarIcon} alt="Calendar" className="h-4 w-4 opacity-70" /> },
         { label: 'Patients', href: '/app/patients', icon: <img src={patientsIcon} alt="Patients" className="h-4 w-4 opacity-70" /> },
         { label: 'Billing and upgrade', href: '/app/billing', icon: <img src={upgradeIcon} alt="Billing" className="h-4 w-4 opacity-70" /> },
@@ -478,23 +515,15 @@ function AdminConsole({ user, hasMultiRole, currentView, onSwitchView }: { user:
       currentView={currentView}
       onSwitchView={onSwitchView}
     >
-      {status && (
-        <div
-          className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 transition-opacity duration-700"
-          style={{ opacity: statusVisible ? 1 : 0 }}
-        >
-          {status}
-        </div>
-      )}
       <Routes>
-        <Route path="/" element={<Navigate to="team" replace />} />
+        <Route path="/" element={<Navigate to="dashboard" replace />} />
 
-        <Route path="team" element={
+        <Route path="dashboard" element={
           <div className="grid gap-6">
             <Card className="grid gap-4 p-5 md:grid-cols-4">
               <StatPill label="Clinic" value={subscription?.clinic_name ?? user.clinic_name ?? '—'} to="/app/settings" />
               <StatPill label="Plan" value={subscription?.plan ?? team?.plan ?? 'trial'} to="/app/billing" />
-              <StatPill label="Members" value={String(team?.members.length ?? 0)} to="/app/team" />
+              <StatPill label="Members" value={String(team?.members.length ?? 0)} to="/app/dashboard" />
               <StatPill label="Reports" value={String(reports.templates.length)} to="/app/reports" />
             </Card>
 
@@ -576,12 +605,6 @@ function AdminConsole({ user, hasMultiRole, currentView, onSwitchView }: { user:
 
                   <div className="overflow-hidden rounded-xl border border-slate-200">
                     <table className="w-full text-left text-sm">
-                      <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
-                        <tr>
-                          <th className="px-4 py-3">Member</th>
-                          <th className="px-4 py-3">Action</th>
-                        </tr>
-                      </thead>
                       <tbody className="divide-y divide-slate-100 bg-white">
                         {team?.members.map((member) => (
                           <tr key={member.id}>
@@ -591,30 +614,57 @@ function AdminConsole({ user, hasMultiRole, currentView, onSwitchView }: { user:
                                 {member.is_clinic_admin && (
                                   <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">Admin</span>
                                 )}
+                                {member.is_doctor && member.role !== 'doctor' && (
+                                  <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-semibold text-blue-800">Doctor</span>
+                                )}
                               </div>
                               <p className="text-xs text-slate-500">{member.email}</p>
                               <p className="text-[10px] uppercase tracking-wider text-slate-400 mt-1">{member.role.replace('_', ' ')} • {member.membership_status ?? 'active'}</p>
                             </td>
                             <td className="px-4 py-3 align-top">
-                              <div className="flex flex-col items-end gap-1.5">
+                              <div className="flex flex-col items-end gap-2 mt-1">
                                 {member.role !== 'clinic_admin' && (() => {
                                   const isActive = member.membership_status === 'active' || member.is_active !== false;
                                   return (
-                                    <Button size="sm" variant={isActive ? 'secondary' : 'primary'} onClick={() => void toggleMember(member)} className="w-full justify-center text-xs">
-                                      {isActive ? 'Deactivate' : 'Reactivate'}
-                                    </Button>
+                                    <button
+                                      type="button"
+                                      role="switch"
+                                      aria-checked={isActive}
+                                      onClick={() => void toggleMember(member)}
+                                      className={`relative inline-flex min-h-0 h-6 w-11 flex-shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-[#34E0FF] focus:ring-offset-2 ${isActive ? 'bg-[#22C55E]' : 'bg-[#EF4444]'}`}
+                                      title={isActive ? 'Deactivate Member' : 'Activate Member'}
+                                    >
+                                      <span
+                                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${isActive ? 'translate-x-5' : 'translate-x-0'}`}
+                                      />
+                                    </button>
                                   )
                                 })()}
                                 {member.role === 'doctor' && member.membership_status === 'active' && (
-                                  <Button size="sm" variant="secondary" className="w-full justify-center text-xs" onClick={async () => {
+                                  <Button size="sm" variant="secondary" className="w-auto justify-center text-[10px] px-2 py-1 h-auto" onClick={async () => {
                                     try {
                                       await api.post(`/auth/users/${member.id}/toggle-admin/`)
                                       await load()
                                     } catch (e) {
-                                      showStatus('Failed to toggle admin rights.')
+                                      addToast('Failed to toggle admin rights.', 'error')
                                     }
                                   }}>
                                     {member.is_clinic_admin ? 'Revoke Admin' : 'Make Admin'}
+                                  </Button>
+                                )}
+                                {member.role === 'clinic_admin' && member.membership_status === 'active' && (
+                                  <Button size="sm" variant="secondary" className="w-auto justify-center text-[10px] px-2 py-1 h-auto" onClick={async () => {
+                                    try {
+                                      await api.post(`/auth/users/${member.id}/toggle-doctor/`)
+                                      await load()
+                                      if (member.id === user.id) {
+                                        await reloadUser?.()
+                                      }
+                                    } catch (e) {
+                                      addToast('Failed to toggle doctor rights.', 'error')
+                                    }
+                                  }}>
+                                    {member.is_doctor ? 'Revoke Doctor' : 'Make Doctor'}
                                   </Button>
                                 )}
                               </div>
@@ -661,9 +711,9 @@ function AdminConsole({ user, hasMultiRole, currentView, onSwitchView }: { user:
                     {patients.map((patient) => (
                       <tr key={patient.id}>
                         <td className="px-4 py-3 font-medium text-slate-900">{patient.full_name}</td>
-                        <td className="px-4 py-3 text-slate-600">{patient.phone_number}</td>
+                        <td className="px-4 py-3 text-slate-600">—</td>
                         <td className="px-4 py-3 text-slate-600">{patient.preferred_language ?? '—'}</td>
-                        <td className="px-4 py-3 text-slate-600">{patient.created_at ? new Date(patient.created_at).toLocaleDateString() : '—'}</td>
+                        <td className="px-4 py-3 text-slate-600">—</td>
                       </tr>
                     ))}
                     {patients.length === 0 && (
@@ -839,19 +889,22 @@ function ReceptionDesk({ user, hasMultiRole, currentView, onSwitchView }: { user
   const [appointments, setAppointments] = useState<AppointmentDto[]>([])
   const [queue, setQueue] = useState<QueueTokenDto[]>([])
   const [followups, setFollowups] = useState<FollowUpDto[]>([])
-  const [status, setStatus] = useState('')
   const [booking, setBooking] = useState({ patient: '', doctor: '', starts_at: '', ends_at: '', reason: 'Consultation' })
-  const [followupDraft, setFollowupDraft] = useState({ patient: '', doctor: '', scheduled_for: '', method: 'call', notes: '' })
+  const [followupDraft, setFollowupDraft] = useState({ patient: '', doctor: '', scheduled_for: '', method: 'phone', notes: '' })
+  const plan = user.clinic_plan || 'trial'
+  const { refreshTick, addToast, setSelectedPatientId, setSelectedPatient } = useUIStore()
 
   const load = async () => {
     try {
+      console.log('ReceptionDesk load() started')
       const today = new Date().toISOString().split('T')[0]
+      const t = Date.now()
       const [patientsRes, doctorsRes, appointmentsRes, queueRes, followupsRes] = await Promise.all([
-        api.get('/patients/', { params: { page_size: 50 } }),
-        api.get('/doctors/', { params: { page_size: 50 } }),
-        api.get('/appointments/', { params: { starts_at_after: new Date().toISOString().split('T')[0], page_size: 50 } }),
-        api.get('/queue/', { params: { service_date: today, page_size: 50 } }),
-        api.get('/followups/followups/', { params: { status: 'pending', page_size: 50 } }),
+        api.get('/patients/', { params: { page_size: 50, _t: t } }),
+        api.get('/doctors/', { params: { page_size: 50, _t: t } }),
+        api.get('/appointments/', { params: { starts_at_after: today, page_size: 50, _t: t } }),
+        api.get('/queue/', { params: { service_date: today, page_size: 50, _t: t } }),
+        api.get('/followups/followups/', { params: { page_size: 50, _t: t } }),
       ])
       setPatients(unwrapList<PatientDto>(patientsRes.data))
       setDoctors(unwrapList<DoctorDto>(doctorsRes.data))
@@ -864,14 +917,16 @@ function ReceptionDesk({ user, hasMultiRole, currentView, onSwitchView }: { user
       if (!booking.patient && unwrapList<PatientDto>(patientsRes.data)[0]) {
         setBooking((current) => ({ ...current, patient: String(unwrapList<PatientDto>(patientsRes.data)[0].id) }))
       }
-    } catch {
-      setStatus('Could not load reception data.')
+      console.log('ReceptionDesk load() finished successfully', { patients: patientsRes.data, doctors: doctorsRes.data })
+    } catch (err) {
+      console.error('ReceptionDesk load() failed', err)
+      addToast('Could not load reception data.', 'error')
     }
   }
 
   useEffect(() => {
     void load()
-  }, [])
+  }, [refreshTick])
 
   const patientOptions = useMemo(() => patients.map((patient) => ({ value: String(patient.id), label: patient.full_name })), [patients])
   const doctorOptions = useMemo(() => doctors.map((doctor) => ({ value: String(doctor.id), label: `Dr. ${doctor.full_name}` })), [doctors])
@@ -882,7 +937,6 @@ function ReceptionDesk({ user, hasMultiRole, currentView, onSwitchView }: { user
 
   const createBooking = async (event: FormEvent) => {
     event.preventDefault()
-    setStatus('')
     try {
       await api.post('/appointments/', {
         patient: Number(booking.patient),
@@ -892,13 +946,13 @@ function ReceptionDesk({ user, hasMultiRole, currentView, onSwitchView }: { user
         reason: booking.reason,
         source: 'front_desk',
       })
-      setStatus('Appointment booked.')
+      addToast('Appointment booked.', 'success')
       await load()
     } catch (error: any) {
       if (error.response?.data?.non_field_errors) {
-        setStatus(`Booking failed: ${error.response.data.non_field_errors.join(' ')}`)
+        addToast(`Booking failed: ${error.response.data.non_field_errors.join(' ')}`, 'error')
       } else {
-        setStatus('Could not book the appointment.')
+        addToast('Could not book the appointment.', 'error')
       }
     }
   }
@@ -906,30 +960,29 @@ function ReceptionDesk({ user, hasMultiRole, currentView, onSwitchView }: { user
   const cancelAppointment = async (id: number) => {
     try {
       await api.patch(`/appointments/${id}/`, { status: 'cancelled' })
-      setStatus('Appointment cancelled.')
+      addToast('Appointment cancelled.', 'info')
       await load()
     } catch {
-      setStatus('Could not cancel the appointment.')
+      addToast('Could not cancel the appointment.', 'error')
     }
   }
 
   const checkInAppointment = async (id: number) => {
     try {
       await api.post(`/appointments/${id}/check_in/`)
-      setStatus('Appointment checked in.')
+      addToast('Appointment checked in.', 'success')
       await load()
     } catch (error: any) {
       if (error.response?.data?.detail) {
-        setStatus(`Check-in failed: ${error.response.data.detail}`)
+        addToast(`Check-in failed: ${error.response.data.detail}`, 'error')
       } else {
-        setStatus('Could not check in the appointment.')
+        addToast('Could not check in the appointment.', 'error')
       }
     }
   }
 
   const createFollowUp = async (event: FormEvent) => {
     event.preventDefault()
-    setStatus('')
     try {
       await api.post('/followups/followups/', {
         patient: Number(followupDraft.patient),
@@ -938,57 +991,64 @@ function ReceptionDesk({ user, hasMultiRole, currentView, onSwitchView }: { user
         method: followupDraft.method,
         notes: followupDraft.notes,
       })
-      setStatus('Follow-up scheduled.')
+      addToast('Follow-up scheduled.', 'success')
       await load()
-    } catch {
-      setStatus('Could not create the follow-up.')
+    } catch (error: any) {
+      if (error.response?.data) {
+        addToast(`Follow-up failed: ${JSON.stringify(error.response.data)}`, 'error')
+      } else {
+        addToast('Could not create the follow-up.', 'error')
+      }
     }
   }
 
   const checkInNext = async () => {
     const nextWaiting = queue.find((item) => item.status === 'waiting')
     if (!nextWaiting) {
-      setStatus('No waiting token found.')
+      addToast('No waiting token found.', 'info')
       return
     }
     try {
       await api.post(`/queue/${nextWaiting.id}/check_in/`)
-      setStatus(`Token ${nextWaiting.token_number} checked in.`)
+      addToast(`Token ${nextWaiting.token_number} checked in.`, 'success')
       await load()
     } catch {
-      setStatus('Could not check in the token.')
+      addToast('Could not check in the token.', 'error')
     }
   }
 
   const callNext = async () => {
     const firstDoctor = doctors[0]
     if (!firstDoctor) {
-      setStatus('Load doctors before calling the queue.')
+      addToast('Load doctors before calling the queue.', 'warning')
       return
     }
     try {
       await api.post('/queue/call_next/', { doctor: firstDoctor.id, service_date: new Date().toISOString().slice(0, 10) })
-      setStatus(`Called next patient for Dr. ${firstDoctor.full_name}.`)
+      addToast(`Called next patient for Dr. ${firstDoctor.full_name}.`, 'success')
       await load()
     } catch {
-      setStatus('Could not call the next token.')
+      addToast('Could not call the next token.', 'error')
     }
   }
 
   const [newPatientDraft, setNewPatientDraft] = useState({ full_name: '', preferred_language: 'English', phone_number: '' })
   const [phoneDialCode, setPhoneDialCode] = useState('+91')
   const [patientError, setPatientError] = useState('')
+  const [isAddingNewPatient, setIsAddingNewPatient] = useState(false)
 
-  const createPatient = async (event: FormEvent) => {
+  const createPatient = async (event: React.SyntheticEvent, onSuccess?: (patient: PatientDto) => void) => {
     event.preventDefault()
     setPatientError('')
-    setStatus('')
     try {
-      await api.post('/patients/', { ...newPatientDraft, phone: `${phoneDialCode}${newPatientDraft.phone_number}` })
-      setStatus('Patient created successfully.')
+      const res = await api.post('/patients/', { ...newPatientDraft, phone: `${phoneDialCode}${newPatientDraft.phone_number}` })
+      addToast('Patient created successfully.', 'success')
       setNewPatientDraft({ full_name: '', preferred_language: 'English', phone_number: '' })
       setPhoneDialCode('+91')
       await load()
+      if (onSuccess) {
+        onSuccess(res.data)
+      }
     } catch (error: any) {
       if (!error.response || error.response.status >= 500) {
         setPatientError("Sorry, couldn't create patient, try again after sometime.")
@@ -1013,21 +1073,30 @@ function ReceptionDesk({ user, hasMultiRole, currentView, onSwitchView }: { user
     <WorkspaceShell
       user={user}
       title="Reception Desk"
-      accent="from-cyan-950 via-slate-900 to-teal-700"
       nav={[
+        { label: 'Dashboard', href: '/app/dashboard', icon: <LayoutDashboard className="h-4 w-4 opacity-70" /> },
         { label: 'Patient directory', href: '/app/patients', icon: <img src={patientsIcon} alt="Patient directory" className="h-4 w-4 opacity-70" /> },
         { label: 'Booking', href: '/app/booking', icon: <img src={calendarIcon} alt="Booking" className="h-4 w-4 opacity-70" /> },
-        { label: 'Live queue', href: '/app/queue', icon: <img src={waitIcon} alt="Live queue" className="h-4 w-4 opacity-70" /> },
         { label: 'Follow-ups', href: '/app/followups', icon: <img src={reportsIcon} alt="Follow-ups" className="h-4 w-4 opacity-70" /> },
+        ...(plan === 'growth' ? [{ label: 'Call logs', href: '/app/calls', icon: <img src={waitIcon} alt="Call logs" className="h-4 w-4 opacity-70" /> }] : []),
       ]}
       hasMultiRole={hasMultiRole}
       currentView={currentView}
       onSwitchView={onSwitchView}
     >
-      {status && <div className="rounded-2xl border border-cyan-200 bg-cyan-50 px-4 py-3 text-sm text-cyan-800">{status}</div>}
 
       <Routes>
-        <Route path="/" element={<Navigate to="patients" replace />} />
+        <Route path="/" element={<Navigate to="dashboard" replace />} />
+        
+        <Route path="dashboard" element={<ReceptionistDashboard />} />
+        
+        {plan === 'growth' && (
+          <Route path="calls" element={
+            <div className="max-w-6xl">
+              <CallLogs />
+            </div>
+          } />
+        )}
 
         <Route path="patients" element={
           <div className="grid gap-6 xl:grid-cols-[1.35fr_0.95fr]">
@@ -1035,7 +1104,6 @@ function ReceptionDesk({ user, hasMultiRole, currentView, onSwitchView }: { user
               <Card className="grid gap-4 p-5 md:grid-cols-4">
                 <StatPill label="Patients" value={String(patients.length)} to="/app/patients" />
                 <StatPill label="Appointments" value={String(appointments.filter(a => a.status !== 'cancelled').length)} to="/app/booking" />
-                <StatPill label="Queue" value={String(queue.length)} to="/app/queue" />
                 <StatPill label="Follow-ups" value={String(followups.length)} to="/app/followups" />
               </Card>
 
@@ -1065,7 +1133,17 @@ function ReceptionDesk({ user, hasMultiRole, currentView, onSwitchView }: { user
 
                         return (
                           <tr key={patient.id}>
-                            <td className="px-4 py-3 font-medium text-slate-900">{patient.full_name}</td>
+                            <td className="px-4 py-3 font-medium text-slate-900">
+                              <button 
+                                className="hover:text-emerald-600 hover:underline text-left focus:outline-none"
+                                onClick={() => {
+                                  setSelectedPatientId(String(patient.id))
+                                  setSelectedPatient(patient)
+                                }}
+                              >
+                                {patient.full_name}
+                              </button>
+                            </td>
                             {/*<td className="px-4 py-3 text-slate-600">{patient.abha_number ?? '—'}</td>*/}
                             <td className="px-4 py-3 text-slate-600">{patient.preferred_language ?? '—'}</td>
                             <td className="px-4 py-3 text-slate-600">{lastSeenAppt ? formatDateTime(lastSeenAppt.starts_at) : 'Never'}</td>
@@ -1109,10 +1187,50 @@ function ReceptionDesk({ user, hasMultiRole, currentView, onSwitchView }: { user
             <Card className="space-y-4 p-5" id="booking">
               <h3 className="text-lg font-semibold text-slate-950">Booking</h3>
               <form className="space-y-3" onSubmit={createBooking}>
-                <select className="w-full rounded-xl border border-slate-300 px-3 py-2" value={booking.patient} onChange={(event) => setBooking((current) => ({ ...current, patient: event.target.value }))} required>
-                  <option value="" disabled>Select a patient</option>
-                  {patientOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                </select>
+                {isAddingNewPatient ? (
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3 mb-2">
+                    <div className="flex items-center justify-between">
+                      <h4 className="text-sm font-semibold text-slate-900">Add New Patient</h4>
+                      <button type="button" onClick={() => setIsAddingNewPatient(false)} className="text-xl leading-none text-slate-400 hover:text-slate-600 focus:outline-none">
+                        &times;
+                      </button>
+                    </div>
+                    <div className="space-y-3">
+                      <input className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" placeholder="Full name (e.g. Priya Sharma)" value={newPatientDraft.full_name} onChange={(e) => setNewPatientDraft((curr) => ({ ...curr, full_name: e.target.value }))} required />
+                      <PhoneInput
+                        dialCode={phoneDialCode}
+                        number={newPatientDraft.phone_number}
+                        onDialCodeChange={setPhoneDialCode}
+                        onNumberChange={(n) => setNewPatientDraft((curr) => ({ ...curr, phone_number: n }))}
+                        placeholder="98765 43210"
+                        required
+                      />
+                      <select className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" value={newPatientDraft.preferred_language} onChange={(e) => setNewPatientDraft((curr) => ({ ...curr, preferred_language: e.target.value }))}>
+                        <option value="English">English</option>
+                        <option value="Hindi">Hindi</option>
+                        <option value="Kannada">Kannada</option>
+                      </select>
+                      {patientError && <p className="text-sm text-red-600 font-medium">{patientError}</p>}
+                      <Button type="button" variant="primary" className="w-full justify-center py-2" onClick={(e) => void createPatient(e, (p) => {
+                        setIsAddingNewPatient(false)
+                        setBooking(curr => ({ ...curr, patient: String(p.id) }))
+                      })}>Create & Select</Button>
+                    </div>
+                  </div>
+                ) : (
+                  <select className="w-full rounded-xl border border-slate-300 px-3 py-2" value={booking.patient} onChange={(event) => {
+                    if (event.target.value === 'ADD_NEW') {
+                      setIsAddingNewPatient(true)
+                      setBooking((current) => ({ ...current, patient: '' }))
+                    } else {
+                      setBooking((current) => ({ ...current, patient: event.target.value }))
+                    }
+                  }} required>
+                    <option value="" disabled>Select a patient</option>
+                    <option value="ADD_NEW" className="font-semibold text-emerald-600">+ Add New Patient</option>
+                    {patientOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                  </select>
+                )}
                 <select className="w-full rounded-xl border border-slate-300 px-3 py-2" value={booking.doctor} onChange={(event) => setBooking((current) => ({ ...current, doctor: event.target.value }))} required>
                   <option value="" disabled>Select a doctor</option>
                   {doctorOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
@@ -1133,32 +1251,77 @@ function ReceptionDesk({ user, hasMultiRole, currentView, onSwitchView }: { user
         } />
 
         <Route path="followups" element={
-          <div className="max-w-2xl">
-            <Card className="space-y-4 p-5" id="followups">
-              <h3 className="text-lg font-semibold text-slate-950">Follow-ups and communication</h3>
-              <form className="space-y-3" onSubmit={createFollowUp}>
-                <select className="w-full rounded-xl border border-slate-300 px-3 py-2" value={followupDraft.patient} onChange={(event) => setFollowupDraft((current) => ({ ...current, patient: event.target.value }))} required>
-                  <option value="" disabled>Select a patient</option>
-                  {patientOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                </select>
-                <select className="w-full rounded-xl border border-slate-300 px-3 py-2" value={followupDraft.doctor} onChange={(event) => setFollowupDraft((current) => ({ ...current, doctor: event.target.value }))} required>
-                  <option value="" disabled>Select a doctor</option>
-                  {doctorOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                </select>
-                <label className="block">
-                  <span className="text-sm text-slate-600 font-medium mb-1 block">Scheduled For</span>
-                  <DateTimePickerAmPm min={minDateTime} value={followupDraft.scheduled_for} onChange={(val) => setFollowupDraft((current) => ({ ...current, scheduled_for: val }))} required />
-                </label>
-                <select className="w-full rounded-xl border border-slate-300 px-3 py-2" value={followupDraft.method} onChange={(event) => setFollowupDraft((current) => ({ ...current, method: event.target.value }))}>
-                  <option value="call">Call</option>
-                  <option value="whatsapp">WhatsApp</option>
-                  <option value="sms">SMS</option>
-                  <option value="email">Email</option>
-                </select>
-                <textarea className="min-h-24 w-full rounded-xl border border-slate-300 px-3 py-2" value={followupDraft.notes} onChange={(event) => setFollowupDraft((current) => ({ ...current, notes: event.target.value }))} placeholder="Communication notes" />
-                <Button variant="primary" type="submit" className="w-full justify-center" disabled={!followupDraft.patient || !followupDraft.doctor}>Create follow-up</Button>
-              </form>
-            </Card>
+          <div className="grid gap-6 xl:grid-cols-[1.5fr_1fr]">
+            <div className="space-y-6">
+              <Card className="space-y-4 p-5" id="followups-list">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-lg font-semibold text-slate-950">Follow-ups Log</h3>
+                  <Button variant="secondary" size="sm" onClick={() => void load()}>Refresh</Button>
+                </div>
+                <div className="space-y-3">
+                  {followups.length === 0 ? (
+                    <p className="text-sm text-slate-500">No follow-ups found.</p>
+                  ) : (
+                    followups.map(f => (
+                      <div key={f.id} className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 rounded-xl border border-slate-200 p-4 bg-slate-50">
+                        <div className="flex-1 space-y-1.5">
+                          <div className="flex items-center gap-2">
+                            <p className="font-bold text-slate-900">{f.patient_name || `Patient #${f.patient}`}</p>
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                              f.status === 'completed' ? 'bg-emerald-100 text-emerald-700' :
+                              f.status === 'pending' ? 'bg-amber-100 text-amber-700' :
+                              f.status === 'failed' ? 'bg-rose-100 text-rose-700' :
+                              'bg-slate-200 text-slate-700'
+                            }`}>
+                              {f.status}
+                            </span>
+                          </div>
+                          <p className="text-sm text-slate-600">Dr. {f.doctor_name || f.doctor}</p>
+                          {f.notes && <p className="text-sm text-slate-500 italic mt-1 bg-white p-2 rounded-lg border border-slate-100">Note: {f.notes}</p>}
+                          {f.outcome && <p className="text-sm font-medium text-emerald-700 bg-emerald-50 p-2 rounded-lg border border-emerald-100 mt-1">Outcome: {f.outcome}</p>}
+                        </div>
+                        <div className="text-left sm:text-right shrink-0">
+                          <p className="text-sm font-bold text-slate-900">
+                            {new Date(f.scheduled_for).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
+                          </p>
+                          <span className="inline-block px-2 py-1 bg-white border border-slate-200 rounded-md text-xs font-semibold uppercase tracking-wider text-slate-600 mt-1">
+                            {f.method}
+                          </span>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </Card>
+            </div>
+
+            <div className="space-y-6">
+              <Card className="space-y-4 p-5" id="followups-create">
+                <h3 className="text-lg font-semibold text-slate-950">Follow-ups and communication</h3>
+                <form className="space-y-3" onSubmit={createFollowUp}>
+                  <select className="w-full rounded-xl border border-slate-300 px-3 py-2" value={followupDraft.patient} onChange={(event) => setFollowupDraft((current) => ({ ...current, patient: event.target.value }))} required>
+                    <option value="" disabled>Select a patient</option>
+                    {patientOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                  </select>
+                  <select className="w-full rounded-xl border border-slate-300 px-3 py-2" value={followupDraft.doctor} onChange={(event) => setFollowupDraft((current) => ({ ...current, doctor: event.target.value }))} required>
+                    <option value="" disabled>Select a doctor</option>
+                    {doctorOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                  </select>
+                  <label className="block">
+                    <span className="text-sm text-slate-600 font-medium mb-1 block">Scheduled For</span>
+                    <DateTimePickerAmPm min={minDateTime} value={followupDraft.scheduled_for} onChange={(val) => setFollowupDraft((current) => ({ ...current, scheduled_for: val }))} required />
+                  </label>
+                  <select className="w-full rounded-xl border border-slate-300 px-3 py-2" value={followupDraft.method} onChange={(event) => setFollowupDraft((current) => ({ ...current, method: event.target.value }))}>
+                    <option value="phone">Call</option>
+                    <option value="whatsapp">WhatsApp</option>
+                    <option value="sms">SMS</option>
+                    <option value="email">Email</option>
+                  </select>
+                  <textarea className="min-h-24 w-full rounded-xl border border-slate-300 px-3 py-2" value={followupDraft.notes} onChange={(event) => setFollowupDraft((current) => ({ ...current, notes: event.target.value }))} placeholder="Communication notes" />
+                  <Button variant="primary" type="submit" className="w-full justify-center" disabled={!followupDraft.patient || !followupDraft.doctor}>Create follow-up</Button>
+                </form>
+              </Card>
+            </div>
           </div>
         } />
 
@@ -1184,10 +1347,10 @@ function ReceptionDesk({ user, hasMultiRole, currentView, onSwitchView }: { user
                         <Button size="sm" variant="secondary" onClick={async () => {
                           try {
                             await api.post(`/queue/${token.id}/check_in/`)
-                            setStatus(`Token ${token.token_number} checked in.`)
+                            addToast(`Token ${token.token_number} checked in.`, 'success')
                             await load()
                           } catch {
-                            setStatus('Could not check in that token.')
+                            addToast('Could not check in that token.', 'error')
                           }
                         }}>Check in</Button>
                       </div>
@@ -1219,7 +1382,7 @@ function ReceptionDesk({ user, hasMultiRole, currentView, onSwitchView }: { user
                             <Button variant="primary" size="sm" onClick={() => void checkInAppointment(appointment.id)}>Check In</Button>
                           )}
                           {appointment.status !== 'cancelled' && (
-                            <Button variant="outline" size="sm" onClick={() => void cancelAppointment(appointment.id)}>Cancel</Button>
+                            <Button variant="secondary" size="sm" onClick={() => void cancelAppointment(appointment.id)}>Cancel</Button>
                           )}
                         </div>
                       </div>
@@ -1251,32 +1414,40 @@ function ReceptionDesk({ user, hasMultiRole, currentView, onSwitchView }: { user
 }
 
 function DoctorWorkspace({ user, hasMultiRole, currentView, onSwitchView }: { user: MeDto; hasMultiRole?: boolean; currentView?: string; onSwitchView?: (v: string) => void }) {
-  const [appointments, setAppointments] = useState<AppointmentDto[]>([])
+  const [_appointments, setAppointments] = useState<AppointmentDto[]>([])
   const [queue, setQueue] = useState<QueueTokenDto[]>([])
   const [patients, setPatients] = useState<PatientDto[]>([])
   const [symptoms, setSymptoms] = useState<SymptomSummaryDto[]>([])
-  const [callLogs, setCallLogs] = useState<CallLogDto[]>([])
+  const [_callLogs, setCallLogs] = useState<CallLogDto[]>([])
 
   const [maxPatients, setMaxPatients] = useState('')
   const [availFrom, setAvailFrom] = useState('')
   const [availTo, setAvailTo] = useState('')
   const [lunchFrom, setLunchFrom] = useState('')
   const [lunchTo, setLunchTo] = useState('')
+  
+  const [outOfOfficeStart, setOutOfOfficeStart] = useState('')
+  const [outOfOfficeEnd, setOutOfOfficeEnd] = useState('')
+  const [outOfOfficeReason, setOutOfOfficeReason] = useState('')
+  const { addToast, setSelectedPatient, setSelectedPatientId } = useUIStore()
 
-  const [status, setStatus] = useState('')
-  const [statusVisible, setStatusVisible] = useState(false)
-  const statusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const { status: wsStatus, lastMessage } = useQueueWebSocket(user.doctor_profile_id ?? null)
 
-  const showStatus = (msg: string) => {
-    setStatus(msg)
-    setStatusVisible(true)
-    if (statusTimerRef.current) clearTimeout(statusTimerRef.current)
-    statusTimerRef.current = setTimeout(() => {
-      setStatusVisible(false)
-    }, 4000)
-  }
-
-  useEffect(() => () => { if (statusTimerRef.current) clearTimeout(statusTimerRef.current) }, [])
+  useEffect(() => {
+    if (lastMessage) {
+      if (lastMessage.type === 'queue.updated' || lastMessage.type === 'queue.created' || lastMessage.type === 'queue.completed') {
+        const updatedToken = lastMessage.payload as QueueTokenDto
+        setQueue(currentQueue => {
+          const exists = currentQueue.find(t => t.id === updatedToken.id)
+          if (exists) {
+            return currentQueue.map(t => t.id === updatedToken.id ? updatedToken : t).sort((a, b) => a.token_number - b.token_number)
+          } else {
+            return [...currentQueue, updatedToken].sort((a, b) => a.token_number - b.token_number)
+          }
+        })
+      }
+    }
+  }, [lastMessage])
 
   const load = async () => {
     const today = new Date().toISOString().split('T')[0]
@@ -1294,7 +1465,7 @@ function DoctorWorkspace({ user, hasMultiRole, currentView, onSwitchView }: { us
     if (callsRes.status === 'fulfilled') setCallLogs(unwrapList<CallLogDto>(callsRes.value.data))
 
     const anyFailed = [appointmentsRes, queueRes, patientsRes, symptomsRes, callsRes].some(r => r.status === 'rejected')
-    if (anyFailed) showStatus('Some data could not be loaded. Showing available data.')
+    if (anyFailed) addToast('Some data could not be loaded. Showing available data.', 'warning')
 
     if (user.doctor_profile_id) {
       try {
@@ -1315,37 +1486,47 @@ function DoctorWorkspace({ user, hasMultiRole, currentView, onSwitchView }: { us
     void load()
   }, [])
 
-  const markSeen = async (token: QueueTokenDto) => {
+  const handleMarkAbsent = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!user.doctor_profile_id) return
     try {
-      await api.post(`/queue/${token.id}/mark_seen/`)
-      showStatus(`Token ${token.token_number} marked seen.`)
-      await load()
-    } catch {
-      showStatus('Could not mark the token as seen.')
+      const res = await api.post(`/doctors/${user.doctor_profile_id}/mark-absent/`, {
+        start_date: outOfOfficeStart,
+        end_date: outOfOfficeEnd || outOfOfficeStart,
+        reason: outOfOfficeReason
+      })
+      const data = res.data as { affected_appointments: number, messages_sent: number }
+      addToast(`Marked absent. ${data.affected_appointments} appointments flagged for reschedule. ${data.messages_sent} messages created.`, 'success')
+      setOutOfOfficeStart('')
+      setOutOfOfficeEnd('')
+      setOutOfOfficeReason('')
+      void load()
+    } catch (err: any) {
+      if (err.response?.data?.error) {
+        addToast(`Error: ${err.response.data.error}`, 'error')
+      } else {
+        addToast('Failed to mark absence.', 'error')
+      }
     }
   }
 
-  const handleMarkOver = async (appointmentId: number, e: React.MouseEvent) => {
-    e.stopPropagation()
-    const notes = window.prompt("Enter clinical notes for this patient's visit (optional):")
-    if (notes === null) return // Cancelled
-
+  const markSeen = async (token: QueueTokenDto) => {
     try {
-      await api.post(`/appointments/${appointmentId}/complete/`, { notes })
-      showStatus('Appointment marked over and details saved.')
-      await load() // refresh calendar
+      await api.post(`/queue/${token.id}/mark_seen/`)
+      addToast(`Token ${token.token_number} marked seen.`, 'success')
+      await load()
     } catch {
-      showStatus('Could not complete the appointment.')
+      addToast('Could not mark the token as seen.', 'error')
     }
   }
 
   const reviewSummary = async (summaryId: number, action: 'approve' | 'reject') => {
     try {
       await api.post(`/clinical/symptom-summaries/${summaryId}/${action}/`)
-      showStatus(`Symptom summary ${action}d.`)
+      addToast(`Symptom summary ${action}d.`, 'success')
       await load()
     } catch {
-      showStatus('Could not update the symptom summary.')
+      addToast('Could not update the symptom summary.', 'error')
     }
   }
 
@@ -1359,9 +1540,9 @@ function DoctorWorkspace({ user, hasMultiRole, currentView, onSwitchView }: { us
       document.body.appendChild(link)
       link.click()
       link.remove()
-      showStatus(`Report downloaded for ${patientName}.`)
+      addToast(`Report downloaded for ${patientName}.`, 'success')
     } catch {
-      showStatus(`Could not download report for ${patientName}.`)
+      addToast(`Could not download report for ${patientName}.`, 'error')
     }
   }
 
@@ -1376,10 +1557,10 @@ function DoctorWorkspace({ user, hasMultiRole, currentView, onSwitchView }: { us
         lunch_from: lunchFrom || null,
         lunch_to: lunchTo || null,
       })
-      showStatus('Settings saved successfully.')
+      addToast('Settings saved successfully.', 'success')
       await load()
     } catch {
-      showStatus('Could not save settings. Please ensure available hours are valid.')
+      addToast('Could not save settings. Please ensure available hours are valid.', 'error')
     }
   }
 
@@ -1387,9 +1568,8 @@ function DoctorWorkspace({ user, hasMultiRole, currentView, onSwitchView }: { us
     <WorkspaceShell
       user={user}
       title="Doctor Workspace"
-      eyebrow="Today’s calendar, personal queue, patient charts, and AI history are grouped here."
-      accent="from-indigo-950 via-slate-900 to-sky-700"
       nav={[
+        { label: 'Dashboard', href: '/app/dashboard', icon: <LayoutDashboard className="h-4 w-4" /> },
         { label: 'Calendar', href: '/app/calendar', icon: <img src={calendarIcon} alt="Calendar" className="h-4 w-4 opacity-70" /> },
         { label: 'Personal queue', href: '/app/queue', icon: <img src={waitIcon} alt="Personal queue" className="h-4 w-4 opacity-70" /> },
         { label: 'Patient chart', href: '/app/patients', icon: <img src={patientsIcon} alt="Patient chart" className="h-4 w-4 opacity-70" /> },
@@ -1400,37 +1580,43 @@ function DoctorWorkspace({ user, hasMultiRole, currentView, onSwitchView }: { us
       currentView={currentView}
       onSwitchView={onSwitchView}
     >
-      {status && (
-        <div
-          className="rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-800 transition-opacity duration-700"
-          style={{ opacity: statusVisible ? 1 : 0 }}
-        >
-          {status}
-        </div>
-      )}
 
       <Routes>
-        <Route path="/" element={<Navigate to="calendar" replace />} />
+        <Route path="/" element={<Navigate to="dashboard" replace />} />
+
+        <Route path="dashboard" element={<DoctorDashboard user={user} />} />
 
         <Route path="calendar" element={
           <div className="max-w-6xl">
-            <CalendarView showBookButton={false} onMarkOver={handleMarkOver} user={user} />
+            <CalendarView showBookButton={false} user={user} />
           </div>
         } />
 
         <Route path="queue" element={
           <div className="max-w-2xl">
             <Card className="space-y-4 p-5" id="queue">
-              <div>
-                <h3 className="text-lg font-semibold text-slate-950">Personal queue</h3>
-                <p className="text-sm text-slate-500">Mark the next patient as seen from your own queue.</p>
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-lg font-semibold text-slate-950">Personal queue</h3>
+                  <p className="text-sm text-slate-500">Mark the next patient as seen from your own queue.</p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-1.5 text-xs font-medium">
+                    <div className={`w-2 h-2 rounded-full ${
+                      wsStatus === 'connected' ? 'bg-green-500' :
+                      wsStatus === 'connecting' ? 'bg-amber-500 animate-pulse' : 'bg-red-500'
+                    }`} />
+                    <span className="text-slate-500 capitalize">{wsStatus}</span>
+                  </div>
+                  <Button variant="secondary" size="sm" onClick={() => void load()}>Refresh</Button>
+                </div>
               </div>
               <div className="space-y-3">
                 {queue.slice(0, 6).map((token) => (
                   <div key={token.id} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                     <div className="flex items-center justify-between gap-3">
                       <div>
-                        <p className="font-semibold text-slate-950">Token {token.token_number} - {token.patient?.full_name}</p>
+                        <p className="font-semibold text-slate-950">Token {token.token_number} - Patient {token.patient}</p>
                         <p className="text-sm text-slate-500">{token.status}</p>
                       </div>
                       {token.status !== 'seen' && (
@@ -1456,9 +1642,17 @@ function DoctorWorkspace({ user, hasMultiRole, currentView, onSwitchView }: { us
                   {patients.slice(0, 6).map((patient) => (
                     <div key={patient.id} className="rounded-2xl border border-slate-200 bg-white p-4 flex flex-col justify-between">
                       <div>
-                        <p className="font-semibold text-slate-950">{patient.full_name}</p>
-                        <p className="text-sm text-slate-500">Language: {patient.preferred_language ?? '—'}</p>
-                        {patient.phone && <p className="text-sm text-slate-500">Phone: {patient.phone}</p>}
+                        <button 
+                          className="font-semibold text-slate-950 hover:text-emerald-600 hover:underline text-left focus:outline-none"
+                          onClick={() => {
+                            setSelectedPatientId(String(patient.id))
+                            setSelectedPatient(patient)
+                          }}
+                        >
+                          {patient.full_name}
+                        </button>
+                        <p className="text-sm text-slate-500 mt-1">Language: {patient.preferred_language ?? '—'}</p>
+                        <div />
                       </div>
                       <div className="mt-4">
                         <Button size="sm" variant="secondary" className="w-full justify-center" onClick={() => void downloadReport(patient.id, patient.full_name)}>
@@ -1540,6 +1734,32 @@ function DoctorWorkspace({ user, hasMultiRole, currentView, onSwitchView }: { us
                 <Button variant="primary" type="submit">Save settings</Button>
               </form>
             </Card>
+
+            <Card className="space-y-4 p-5 mt-6" id="absence">
+              <div>
+                <h3 className="text-lg font-semibold text-red-600">Mark Out of Office / Leave</h3>
+                <p className="text-sm text-slate-500">
+                  Marking days as out of office will automatically flag conflicting appointments as Needs Reschedule and generate suggested alternative slots for affected patients.
+                </p>
+              </div>
+              <form onSubmit={handleMarkAbsent} className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700">Start Date</label>
+                    <input type="date" required className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2" value={outOfOfficeStart} onChange={(e) => setOutOfOfficeStart(e.target.value)} />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700">End Date (optional)</label>
+                    <input type="date" className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2" value={outOfOfficeEnd} onChange={(e) => setOutOfOfficeEnd(e.target.value)} min={outOfOfficeStart} />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700">Reason (optional)</label>
+                  <input type="text" className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2" value={outOfOfficeReason} onChange={(e) => setOutOfOfficeReason(e.target.value)} placeholder="e.g. Conference, Sick leave" />
+                </div>
+                <Button variant="primary" type="submit" className="bg-red-600 hover:bg-red-700 text-white border-transparent">Confirm Leave / Out of Office</Button>
+              </form>
+            </Card>
           </div>
         } />
       </Routes>
@@ -1548,8 +1768,15 @@ function DoctorWorkspace({ user, hasMultiRole, currentView, onSwitchView }: { us
 }
 
 export default function WorkspaceRouter() {
-  const { user, loading, error } = useCurrentUser()
+  const { user, loading, error, reloadUser } = useCurrentUser()
   const [activeView, setActiveView] = useState<string | null>(null)
+  const { triggerRefresh } = useUIStore()
+
+  useRealtimeEvents((event) => {
+    if (event.type === 'appointment.updated' || event.type === 'appointment.created') {
+      triggerRefresh()
+    }
+  })
 
   useEffect(() => {
     if (user && !activeView) {
@@ -1580,14 +1807,15 @@ export default function WorkspaceRouter() {
     )
   }
 
-  const hasMultiRole = user.role === 'doctor' && user.is_clinic_admin
+  const hasMultiRole = (user.role === 'clinic_admin' && user.is_doctor) || (user.role === 'doctor' && user.is_clinic_admin)
   const currentView = activeView || user.role
 
   const workspaceProps = {
     user,
     hasMultiRole,
     currentView,
-    onSwitchView: setActiveView
+    onSwitchView: setActiveView,
+    reloadUser
   }
 
   if (currentView === 'clinic_admin') {
