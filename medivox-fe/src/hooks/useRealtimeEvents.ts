@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useUIStore } from '../store/uistore'
+import { playnotificationsound } from '../components/sounds/soundsmanager'
 
 const WS_URL = 'ws://localhost:8001/ws/events/'
 
@@ -54,12 +55,27 @@ export function useRealtimeEvents(onEvent?: (event: EventPayload) => void) {
             onEvent(payload)
           }
 
+          // Trigger ring for relevant updates
+          if (
+            payload.type.startsWith('appointment.') ||
+            payload.type.startsWith('patient.') ||
+            payload.type.startsWith('queue.')
+          ) {
+            playnotificationsound()
+          }
+
           // Generic handling for appointment updates
           if (payload.type === 'appointment.updated' || payload.type === 'appointment.created') {
             const time = new Intl.DateTimeFormat('en-IN', { timeStyle: 'short' }).format(new Date(payload.data.starts_at))
             const msg = `Appointment with ${payload.data.patient_name} ${payload.type === 'appointment.created' ? 'created for' : 'moved to'} ${time}.`
-            
             addToast(msg, 'success')
+          }
+
+          // Generic handling for patient updates
+          if (payload.type === 'patient.created') {
+            addToast(`New patient ${payload.data.full_name} registered successfully.`, 'success')
+          } else if (payload.type === 'patient.updated') {
+            addToast(`Patient chart for ${payload.data.full_name} was updated.`, 'info')
           }
 
         } catch (e) {
