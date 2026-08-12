@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { BrowserRouter, Link, Route, Routes, useNavigate, useSearchParams } from 'react-router-dom'
 
 import { api } from './lib/api'
@@ -93,10 +93,10 @@ import { LandingPage } from './components/landing/LandingPage'
 
 function GetStartedPage() {
   return (
-    <AuthShell title="Get Started">
-      <div className="grid gap-4">
-        <Link to="/login" className="rounded-xl bg-slate-900 px-4 py-3 text-center font-semibold text-white">Login</Link>
-        <Link to="/signup" className="rounded-xl border border-slate-300 px-4 py-3 text-center font-semibold text-slate-700">Sign Up</Link>
+    <AuthShell title="Get Started" subtitle="Choose how you'd like to continue with Medivox.">
+      <div className="space-y-3">
+        <Link to="/login" className="flex w-full items-center justify-center rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-slate-800">Sign in to your account</Link>
+        <Link to="/signup" className="flex w-full items-center justify-center rounded-xl border border-slate-300 px-4 py-3 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50">Create a new clinic</Link>
       </div>
     </AuthShell>
   )
@@ -110,11 +110,6 @@ function SignupPage() {
   const [password, setPassword] = useState('')
   const [isAlsoDoctor, setIsAlsoDoctor] = useState(false)
   const [error, setError] = useState('')
-
-  const signupMessage = useMemo(
-    () => `You're signing up to create ${clinicName || '[clinic name]'} on Medivox. You will be the Admin for this clinic.`,
-    [clinicName],
-  )
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault()
@@ -136,14 +131,29 @@ function SignupPage() {
   }
 
   return (
-    <AuthShell title="Create Clinic Account">
-      <p className="mb-4 rounded-xl bg-slate-100 p-3 text-sm text-slate-700">{signupMessage}</p>
-      <form className="grid gap-3" onSubmit={onSubmit}>
-        <input className="rounded-xl border border-slate-300 px-3 py-2" placeholder="Clinic name (e.g. Sunrise Polyclinic)" value={clinicName} onChange={(e) => setClinicName(e.target.value)} required />
-        <input className="rounded-xl border border-slate-300 px-3 py-2" placeholder="Your full name (e.g. Dr. Arjun Sharma)" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
-        <input className="rounded-xl border border-slate-300 px-3 py-2" placeholder="Email address" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-        <PasswordInput value={password} onChange={setPassword} placeholder="Create a strong password" showRules required />
-        <label className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 cursor-pointer hover:bg-slate-50 transition-colors">
+    <AuthShell title="Create your clinic" subtitle="Set up in under 5 minutes. No credit card required.">
+      <form className="space-y-4" onSubmit={onSubmit}>
+        <div>
+          <label className="block text-sm font-medium text-slate-700 mb-1.5">Clinic name</label>
+          <input className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm placeholder:text-slate-400 focus:border-slate-900 focus:ring-1 focus:ring-slate-900 focus:outline-none transition-colors" placeholder="e.g. Sunrise Polyclinic" value={clinicName} onChange={(e) => setClinicName(e.target.value)} required />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-slate-700 mb-1.5">Your full name</label>
+          <input className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm placeholder:text-slate-400 focus:border-slate-900 focus:ring-1 focus:ring-slate-900 focus:outline-none transition-colors" placeholder="e.g. Dr. Arjun Sharma" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-slate-700 mb-1.5">Email address</label>
+          <input className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm placeholder:text-slate-400 focus:border-slate-900 focus:ring-1 focus:ring-slate-900 focus:outline-none transition-colors" placeholder="you@clinic.com" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-slate-700 mb-1.5">Password</label>
+          <PasswordInput value={password} onChange={setPassword} placeholder="Create a strong password" showRules required />
+        </div>
+
+        <label className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 cursor-pointer hover:bg-slate-50 transition-colors">
           <input 
             type="checkbox" 
             className="h-5 w-5 rounded border-slate-300 text-slate-900 focus:ring-slate-900" 
@@ -155,9 +165,16 @@ function SignupPage() {
             <span className="text-xs text-slate-500">Enable this to access the Doctor dashboard and take appointments.</span>
           </div>
         </label>
+
         {error && <p className="text-sm text-red-600">{error}</p>}
-        <button className="rounded-xl bg-slate-900 px-4 py-3 font-semibold text-white" type="submit">Create account</button>
+
+        <button className="w-full rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:ring-offset-2" type="submit">Create account</button>
       </form>
+
+      <p className="text-center text-sm text-slate-500">
+        Already have an account?{' '}
+        <Link to="/login" className="font-semibold text-slate-900 underline-offset-2 hover:underline">Sign in</Link>
+      </p>
     </AuthShell>
   )
 }
@@ -349,18 +366,29 @@ function LoginPage() {
   }
 
   return (
-    <AuthShell title="Login">
-      <form className="grid gap-3" onSubmit={onSubmit}>
-        <input className="rounded-xl border border-slate-300 px-3 py-2" placeholder="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-        <input className="rounded-xl border border-slate-300 px-3 py-2" placeholder="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-        <div className="-mt-1 flex justify-end">
-          <Link to="/forgot-password" className="text-sm font-medium text-slate-700 underline-offset-2 hover:underline">
-            Forgot password?
-          </Link>
+    <AuthShell title="Welcome back" subtitle="Sign in to your Medivox account to continue.">
+      <form className="space-y-4" onSubmit={onSubmit}>
+        <div>
+          <label className="block text-sm font-medium text-slate-700 mb-1.5">Email address</label>
+          <input className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm placeholder:text-slate-400 focus:border-slate-900 focus:ring-1 focus:ring-slate-900 focus:outline-none transition-colors" placeholder="you@clinic.com" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+        </div>
+        <div>
+          <div className="flex items-center justify-between mb-1.5">
+            <label className="block text-sm font-medium text-slate-700">Password</label>
+            <Link to="/forgot-password" className="text-xs font-medium text-slate-500 hover:text-slate-900 transition-colors">
+              Forgot password?
+            </Link>
+          </div>
+          <input className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm placeholder:text-slate-400 focus:border-slate-900 focus:ring-1 focus:ring-slate-900 focus:outline-none transition-colors" placeholder="Enter your password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         </div>
         {error && <p className="text-sm text-red-600">{error}</p>}
-        <button className="rounded-xl bg-slate-900 px-4 py-3 font-semibold text-white" type="submit">Login</button>
+        <button className="w-full rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:ring-offset-2" type="submit">Sign in</button>
       </form>
+
+      <p className="text-center text-sm text-slate-500">
+        Don't have an account?{' '}
+        <Link to="/signup" className="font-semibold text-slate-900 underline-offset-2 hover:underline">Create one</Link>
+      </p>
     </AuthShell>
   )
 }
@@ -383,17 +411,20 @@ function ForgotPasswordPage() {
   }
 
   return (
-    <AuthShell title="Forgot Password">
-      <p className="mb-4 text-sm text-slate-600">Enter your account email and we will send you a reset link.</p>
-      <form className="grid gap-3" onSubmit={onSubmit}>
-        <input className="rounded-xl border border-slate-300 px-3 py-2" placeholder="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+    <AuthShell title="Forgot password" subtitle="Enter your account email and we'll send you a reset link.">
+      <form className="space-y-4" onSubmit={onSubmit}>
+        <div>
+          <label className="block text-sm font-medium text-slate-700 mb-1.5">Email address</label>
+          <input className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm placeholder:text-slate-400 focus:border-slate-900 focus:ring-1 focus:ring-slate-900 focus:outline-none transition-colors" placeholder="you@clinic.com" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+        </div>
         {error && <p className="text-sm text-red-600">{error}</p>}
         {statusMessage && <p className="text-sm text-emerald-700">{statusMessage}</p>}
-        <button className="rounded-xl bg-slate-900 px-4 py-3 font-semibold text-white" type="submit">Send reset link</button>
+        <button className="w-full rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:ring-offset-2" type="submit">Send reset link</button>
       </form>
-      <div className="mt-4 text-sm">
-        <Link to="/login" className="font-medium text-slate-700 underline-offset-2 hover:underline">Back to login</Link>
-      </div>
+      <p className="text-center text-sm text-slate-500">
+        Remember your password?{' '}
+        <Link to="/login" className="font-semibold text-slate-900 underline-offset-2 hover:underline">Back to sign in</Link>
+      </p>
     </AuthShell>
   )
 }
@@ -436,18 +467,23 @@ function ResetPasswordPage() {
   }
 
   return (
-    <AuthShell title="Reset Password">
-      <p className="mb-4 text-sm text-slate-600">Choose a new password. It must have at least 10 characters, one uppercase letter, one number, and one special character.</p>
-      <form className="grid gap-3" onSubmit={onSubmit}>
-        <PasswordInput value={password} onChange={setPassword} placeholder="New password" showRules required />
-        <PasswordInput value={confirmPassword} onChange={setConfirmPassword} placeholder="Confirm new password" required />
+    <AuthShell title="Reset password" subtitle="Choose a new password for your account.">
+      <form className="space-y-4" onSubmit={onSubmit}>
+        <div>
+          <label className="block text-sm font-medium text-slate-700 mb-1.5">New password</label>
+          <PasswordInput value={password} onChange={setPassword} placeholder="Enter your new password" showRules required />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-slate-700 mb-1.5">Confirm password</label>
+          <PasswordInput value={confirmPassword} onChange={setConfirmPassword} placeholder="Re-enter your new password" required />
+        </div>
         {error && <p className="text-sm text-red-600">{error}</p>}
         {statusMessage && <p className="text-sm text-emerald-700">{statusMessage}</p>}
-        <button className="rounded-xl bg-slate-900 px-4 py-3 font-semibold text-white" type="submit">Reset password</button>
+        <button className="w-full rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:ring-offset-2" type="submit">Reset password</button>
       </form>
-      <div className="mt-4 text-sm">
-        <Link to="/login" className="font-medium text-slate-700 underline-offset-2 hover:underline">Back to login</Link>
-      </div>
+      <p className="text-center text-sm text-slate-500">
+        <Link to="/login" className="font-semibold text-slate-900 underline-offset-2 hover:underline">Back to sign in</Link>
+      </p>
     </AuthShell>
   )
 }
@@ -476,10 +512,12 @@ function VerifyEmailPage() {
   }
 
   return (
-    <AuthShell title="Verify Email">
-      <p className="mb-4 text-slate-600">{statusMessage}</p>
-      {token && !isSuccess && <button className="rounded-xl bg-slate-900 px-4 py-3 font-semibold text-white" onClick={verify}>Verify now</button>}
-      {isSuccess && <Link to="/login" className="inline-flex w-full justify-center rounded-xl bg-emerald-600 px-4 py-3 font-semibold text-white transition hover:bg-emerald-500">Continue to Login</Link>}
+    <AuthShell title="Verify your email" subtitle="We sent a verification link to your inbox.">
+      <div className="space-y-4">
+        <p className="text-sm text-slate-600">{statusMessage}</p>
+        {token && !isSuccess && <button className="w-full rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:ring-offset-2" onClick={verify}>Verify now</button>}
+        {isSuccess && <Link to="/login" className="inline-flex w-full justify-center rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-500">Continue to Sign in</Link>}
+      </div>
     </AuthShell>
   )
 }
@@ -523,18 +561,30 @@ function InviteAcceptPage() {
   }
 
   return (
-    <AuthShell title="Accept Invitation">
+    <AuthShell title="Accept invitation" subtitle="You've been invited to join a clinic on Medivox.">
       {preview && (
-        <div className="mb-4 rounded-xl bg-slate-100 p-3 text-sm text-slate-700">
-          <p>Clinic: {preview.clinic_name}</p>
-          <p>Role: {preview.role}</p>
+        <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-4 space-y-1">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-slate-500">Clinic</span>
+            <span className="text-sm font-semibold text-slate-900">{preview.clinic_name}</span>
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-slate-500">Your role</span>
+            <span className="text-sm font-semibold text-slate-900 capitalize">{preview.role.replace('_', ' ')}</span>
+          </div>
         </div>
       )}
-      <form className="grid gap-3" onSubmit={onSubmit}>
-        <input className="rounded-xl border border-slate-300 px-3 py-2" placeholder="Your name" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
-        <input className="rounded-xl border border-slate-300 px-3 py-2" placeholder="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+      <form className="space-y-4" onSubmit={onSubmit}>
+        <div>
+          <label className="block text-sm font-medium text-slate-700 mb-1.5">Your full name</label>
+          <input className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm placeholder:text-slate-400 focus:border-slate-900 focus:ring-1 focus:ring-slate-900 focus:outline-none transition-colors" placeholder="e.g. Dr. Priya Mehta" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-slate-700 mb-1.5">Choose a password</label>
+          <input className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm placeholder:text-slate-400 focus:border-slate-900 focus:ring-1 focus:ring-slate-900 focus:outline-none transition-colors" placeholder="Create a strong password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+        </div>
         {error && <p className="text-sm text-red-600">{error}</p>}
-        <button className="rounded-xl bg-slate-900 px-4 py-3 font-semibold text-white" type="submit">Accept and continue</button>
+        <button className="w-full rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:ring-offset-2" type="submit">Accept and continue</button>
       </form>
     </AuthShell>
   )
@@ -546,12 +596,78 @@ function ConsolePage() {
   return <div className="flex h-dvh overflow-hidden bg-slate-50 text-slate-900"><Sidebar /><div className="flex min-w-0 flex-1 flex-col"><Header /><main id="main-content" className="flex-1 overflow-y-auto p-4 pb-24 md:p-6"><div className="mx-auto max-w-7xl">{page}</div></main></div><PatientDrawer /><MobileNavigation /><PwaInstallPrompt /></div>
 }
 
-function AuthShell({ title, children }: { title: string; children: ReactNode }) {
+function AuthShell({ title, children, subtitle }: { title: string; children: ReactNode; subtitle?: string }) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h1 className="mb-5 text-2xl font-semibold tracking-tight text-slate-900">{title}</h1>
-        {children}
+    <div className="flex min-h-screen font-jakarta">
+      {/* Left branding panel — hidden on mobile */}
+      <div className="relative hidden w-[45%] flex-col justify-between overflow-hidden bg-slate-900 p-10 lg:flex xl:p-14">
+        {/* Animated gradient orbs */}
+        <div className="pointer-events-none absolute -left-20 -top-20 h-72 w-72 rounded-full bg-[#34E0FF]/20 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 -right-16 h-80 w-80 rounded-full bg-indigo-500/15 blur-3xl" />
+
+        {/* Top: Logo */}
+        <div>
+          <Link to="/" className="flex items-center gap-2.5">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 backdrop-blur-sm">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7" height="7" rx="2" fill="#34E0FF"/><rect x="14" y="3" width="7" height="7" rx="2" fill="#34E0FF" opacity=".6"/><rect x="3" y="14" width="7" height="7" rx="2" fill="#34E0FF" opacity=".6"/><rect x="14" y="14" width="7" height="7" rx="2" fill="#34E0FF" opacity=".3"/></svg>
+            </div>
+            <span className="text-xl font-extrabold tracking-tight text-white">Medivox</span>
+          </Link>
+        </div>
+
+        {/* Middle: Tagline and features */}
+        <div className="relative z-10 space-y-8">
+          <div className="space-y-3">
+            <h2 className="text-3xl font-bold leading-tight tracking-tight text-white xl:text-4xl">
+              One Platform,<br />Every Patient Touchpoint
+            </h2>
+            <p className="max-w-sm text-[15px] leading-relaxed text-slate-400">
+              AI-powered receptionist, smart queue management, clinical summaries, and patient follow-ups — all connected so your team can focus on care.
+            </p>
+          </div>
+
+          <div className="space-y-4">
+            {[
+              'AI Voice Receptionist & Call Triage',
+              'Smart OPD Queue Management',
+              'Auto Clinical Summaries',
+              'ABHA & DPDP Compliant',
+            ].map((feature) => (
+              <div key={feature} className="flex items-center gap-3">
+                <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#34E0FF]/15">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#34E0FF" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                </div>
+                <span className="text-sm font-medium text-slate-300">{feature}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Right form panel */}
+      <div className="flex flex-1 flex-col bg-white">
+        {/* Mobile header */}
+        <div className="flex items-center justify-between px-6 py-4 lg:hidden">
+          <Link to="/" className="flex items-center gap-2">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-900">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7" height="7" rx="2" fill="#34E0FF"/><rect x="14" y="3" width="7" height="7" rx="2" fill="#34E0FF" opacity=".6"/><rect x="3" y="14" width="7" height="7" rx="2" fill="#34E0FF" opacity=".6"/><rect x="14" y="14" width="7" height="7" rx="2" fill="#34E0FF" opacity=".3"/></svg>
+            </div>
+            <span className="text-lg font-extrabold tracking-tight text-slate-900">Medivox</span>
+          </Link>
+        </div>
+
+        {/* Form area */}
+        <div className="flex flex-1 items-center justify-center px-6 py-10 lg:px-12">
+          <div className="w-full max-w-md space-y-6">
+            <div className="space-y-2">
+              <h1 className="text-2xl font-bold tracking-tight text-slate-900 lg:text-3xl">{title}</h1>
+              {subtitle && <p className="text-sm text-slate-500">{subtitle}</p>}
+            </div>
+            {children}
+          </div>
+        </div>
       </div>
     </div>
   )

@@ -26,11 +26,13 @@ import Settings from './Settings'
 import DoctorDashboard from './DoctorDashboard'
 import ReceptionistDashboard from './ReceptionistDashboard'
 import CallLogs from './CallLogs'
+import ProfileSettings from './ProfileSettings'
 import PatientDrawer from '../components/PatientDrawer'
 import { useQueueWebSocket } from '../lib/useWebSocket'
 import { Toaster } from '../components/shadcn/toast'
 import { useRealtimeEvents } from '../hooks/useRealtimeEvents'
 import { useUIStore } from '../store/uistore'
+import { playnotificationsound } from '../components/sounds/soundsmanager';
 
 type Role = 'clinic_admin' | 'doctor' | 'receptionist'
 
@@ -634,11 +636,17 @@ function AdminConsole({ user, hasMultiRole, currentView, onSwitchView, reloadUse
                                       role="switch"
                                       aria-checked={isActive}
                                       onClick={() => void toggleMember(member)}
-                                      className={`relative inline-flex min-h-0 h-6 w-11 flex-shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-[#34E0FF] focus:ring-offset-2 ${isActive ? 'bg-[#22C55E]' : 'bg-[#EF4444]'}`}
+                                      className={`relative inline-flex shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-slate-900 focus:ring-offset-2 ${isActive ? 'bg-[#22C55E]' : 'bg-slate-200'}`}
+                                      style={{ width: '36px', height: '20px', minHeight: '0' }}
                                       title={isActive ? 'Deactivate Member' : 'Activate Member'}
                                     >
                                       <span
-                                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${isActive ? 'translate-x-5' : 'translate-x-0'}`}
+                                        className="pointer-events-none block rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out"
+                                        style={{
+                                          width: '16px',
+                                          height: '16px',
+                                          transform: isActive ? 'translateX(18px)' : 'translateX(2px)'
+                                        }}
                                       />
                                     </button>
                                   )
@@ -881,12 +889,16 @@ function AdminConsole({ user, hasMultiRole, currentView, onSwitchView, reloadUse
             <Settings />
           </div>
         } />
+
+        <Route path="profile" element={
+          <ProfileSettings user={user} reloadUser={reloadUser} />
+        } />
       </Routes>
     </WorkspaceShell>
   )
 }
 
-function ReceptionDesk({ user, hasMultiRole, currentView, onSwitchView }: { user: MeDto; hasMultiRole?: boolean; currentView?: string; onSwitchView?: (v: string) => void }) {
+function ReceptionDesk({ user, hasMultiRole, currentView, onSwitchView, reloadUser }: { user: MeDto; hasMultiRole?: boolean; currentView?: string; onSwitchView?: (v: string) => void; reloadUser?: () => Promise<void> }) {
   const [patients, setPatients] = useState<PatientDto[]>([])
   const [doctors, setDoctors] = useState<DoctorDto[]>([])
   const [appointments, setAppointments] = useState<AppointmentDto[]>([])
@@ -950,6 +962,7 @@ function ReceptionDesk({ user, hasMultiRole, currentView, onSwitchView }: { user
         source: 'front_desk',
       })
       addToast('Appointment booked.', 'success')
+      playnotificationsound();
       await load()
     } catch (error: any) {
       if (error.response?.data?.non_field_errors) {
@@ -964,6 +977,7 @@ function ReceptionDesk({ user, hasMultiRole, currentView, onSwitchView }: { user
     try {
       await api.patch(`/appointments/${id}/`, { status: 'cancelled' })
       addToast('Appointment cancelled.', 'info')
+      playnotificationsound();
       await load()
     } catch {
       addToast('Could not cancel the appointment.', 'error')
@@ -1437,12 +1451,16 @@ function ReceptionDesk({ user, hasMultiRole, currentView, onSwitchView }: { user
             </div>
           </div>
         } />
+
+        <Route path="profile" element={
+          <ProfileSettings user={user} reloadUser={reloadUser} />
+        } />
       </Routes>
     </WorkspaceShell>
   )
 }
 
-function DoctorWorkspace({ user, hasMultiRole, currentView, onSwitchView }: { user: MeDto; hasMultiRole?: boolean; currentView?: string; onSwitchView?: (v: string) => void }) {
+function DoctorWorkspace({ user, hasMultiRole, currentView, onSwitchView, reloadUser }: { user: MeDto; hasMultiRole?: boolean; currentView?: string; onSwitchView?: (v: string) => void; reloadUser?: () => Promise<void> }) {
   const [_appointments, setAppointments] = useState<AppointmentDto[]>([])
   const [queue, setQueue] = useState<QueueTokenDto[]>([])
   const [patients, setPatients] = useState<PatientDto[]>([])
@@ -1454,6 +1472,7 @@ function DoctorWorkspace({ user, hasMultiRole, currentView, onSwitchView }: { us
   const [availTo, setAvailTo] = useState('')
   const [lunchFrom, setLunchFrom] = useState('')
   const [lunchTo, setLunchTo] = useState('')
+  const [workingDays, setWorkingDays] = useState<number[]>([1, 2, 3, 4, 5])
   
   const [outOfOfficeStart, setOutOfOfficeStart] = useState('')
   const [outOfOfficeEnd, setOutOfOfficeEnd] = useState('')
@@ -1495,16 +1514,18 @@ function DoctorWorkspace({ user, hasMultiRole, currentView, onSwitchView }: { us
 
     const anyFailed = [appointmentsRes, queueRes, patientsRes, symptomsRes, callsRes].some(r => r.status === 'rejected')
     if (anyFailed) addToast('Some data could not be loaded. Showing available data.', 'warning')
+    playnotificationsound();
 
     if (user.doctor_profile_id) {
       try {
         const profileRes = await api.get(`/doctors/${user.doctor_profile_id}/`)
-        const profile = profileRes.data as DoctorDto & { lunch_from?: string, lunch_to?: string }
+        const profile = profileRes.data as DoctorDto & { lunch_from?: string, lunch_to?: string, working_days?: number[] }
         setMaxPatients(profile.max_patients_per_day ? String(profile.max_patients_per_day) : '')
         setAvailFrom(profile.available_from ? profile.available_from.substring(0, 5) : '')
         setAvailTo(profile.available_to ? profile.available_to.substring(0, 5) : '')
         setLunchFrom(profile.lunch_from ? profile.lunch_from.substring(0, 5) : '')
         setLunchTo(profile.lunch_to ? profile.lunch_to.substring(0, 5) : '')
+        setWorkingDays(profile.working_days || [1, 2, 3, 4, 5])
       } catch {
         // Ignore if profile can't be fetched separately
       }
@@ -1585,6 +1606,7 @@ function DoctorWorkspace({ user, hasMultiRole, currentView, onSwitchView }: { us
         available_to: availTo || null,
         lunch_from: lunchFrom || null,
         lunch_to: lunchTo || null,
+        working_days: workingDays,
       })
       addToast('Settings saved successfully.', 'success')
       await load()
@@ -1617,7 +1639,12 @@ function DoctorWorkspace({ user, hasMultiRole, currentView, onSwitchView }: { us
 
         <Route path="calendar" element={
           <div className="max-w-6xl">
-            <CalendarView showBookButton={false} user={user} />
+            <CalendarView
+              showBookButton={false}
+              user={{ ...user, role: 'doctor' }}
+              doctorIdProp={user.doctor_profile_id ?? undefined}
+              hideDoctorSelect={true}
+            />
           </div>
         } />
 
@@ -1760,6 +1787,64 @@ function DoctorWorkspace({ user, hasMultiRole, currentView, onSwitchView }: { us
                     <p className="mt-1 text-xs text-slate-400">Current: {formatAmPm(lunchTo) || 'Not set'}</p>
                   </div>
                 </div>
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-slate-700">Working Days</label>
+                  <div className="flex gap-2 flex-wrap mb-2">
+                    <button
+                      type="button"
+                      onClick={() => setWorkingDays([1, 2, 3, 4, 5])}
+                      className="rounded-lg bg-slate-100 hover:bg-slate-200 px-3 py-1 text-xs font-semibold text-slate-700 btn-transition"
+                    >
+                      Weekdays
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setWorkingDays([6, 7])}
+                      className="rounded-lg bg-slate-100 hover:bg-slate-200 px-3 py-1 text-xs font-semibold text-slate-700 btn-transition"
+                    >
+                      Weekends
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setWorkingDays([1, 2, 3, 4, 5, 6, 7])}
+                      className="rounded-lg bg-slate-100 hover:bg-slate-200 px-3 py-1 text-xs font-semibold text-slate-700 btn-transition"
+                    >
+                      Every Day
+                    </button>
+                  </div>
+                  
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                    {[
+                      { label: 'Monday', val: 1 },
+                      { label: 'Tuesday', val: 2 },
+                      { label: 'Wednesday', val: 3 },
+                      { label: 'Thursday', val: 4 },
+                      { label: 'Friday', val: 5 },
+                      { label: 'Saturday', val: 6 },
+                      { label: 'Sunday', val: 7 }
+                    ].map(day => {
+                      const isChecked = workingDays.includes(day.val)
+                      return (
+                        <label key={day.val} className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            className="h-4 w-4 rounded border-slate-300 text-slate-900 focus:ring-slate-900"
+                            checked={isChecked}
+                            onChange={(e) => {
+                              if (e.target.checked) {
+                                setWorkingDays(prev => [...prev, day.val].sort())
+                              } else {
+                                setWorkingDays(prev => prev.filter(v => v !== day.val))
+                              }
+                            }}
+                          />
+                          <span>{day.label}</span>
+                        </label>
+                      )
+                    })}
+                  </div>
+                </div>
+
                 <Button variant="primary" type="submit">Save settings</Button>
               </form>
             </Card>
@@ -1790,6 +1875,10 @@ function DoctorWorkspace({ user, hasMultiRole, currentView, onSwitchView }: { us
               </form>
             </Card>
           </div>
+        } />
+
+        <Route path="profile" element={
+          <ProfileSettings user={user} reloadUser={reloadUser} />
         } />
       </Routes>
     </WorkspaceShell>

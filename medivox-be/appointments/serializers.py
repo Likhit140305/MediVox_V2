@@ -34,6 +34,10 @@ class AppointmentSerializer(serializers.ModelSerializer):
             if doctor.available_to and local_ends_at.time() > doctor.available_to:
                 raise serializers.ValidationError({"non_field_errors": "Appointment is after the doctor's available hours."})
             
+            if doctor.working_days is not None and local_starts_at.date() >= timezone.localtime(timezone.now()).date():
+                if local_starts_at.isoweekday() not in doctor.working_days:
+                    raise serializers.ValidationError({"non_field_errors": "Doctor does not work on this day of the week."})
+            
             if doctor.max_patients_per_day is not None:
                 date = starts_at.date()
                 qs = Appointment.objects.filter(doctor=doctor, starts_at__date=date).exclude(status='cancelled')

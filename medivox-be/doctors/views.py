@@ -174,6 +174,13 @@ class DoctorViewSet(ClinicScopedModelViewSet):
             
             # Suggest a dummy alternative slot (e.g. 7 days from the appointment)
             suggested_slot = appt.starts_at + timezone.timedelta(days=7)
+            if doctor.working_days:
+                from django.utils import timezone as django_timezone
+                local_slot = django_timezone.localtime(suggested_slot)
+                while local_slot.isoweekday() not in doctor.working_days:
+                    suggested_slot += timezone.timedelta(days=1)
+                    local_slot = django_timezone.localtime(suggested_slot)
+            
             time_str = suggested_slot.strftime("%b %d, %Y at %I:%M %p")
             
             msg_text = f"Dear {appt.patient.full_name}, Dr. {doctor.full_name} is unavailable on your scheduled date. We suggest rescheduling to {time_str}. Please reply or call the clinic to confirm this new slot."

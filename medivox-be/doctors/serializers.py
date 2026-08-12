@@ -6,7 +6,7 @@ from doctors.models import Doctor
 class DoctorSerializer(serializers.ModelSerializer):
     class Meta:
         model = Doctor
-        fields = ["id","user","full_name","specialty","consultation_minutes","max_patients_per_day","available_from","available_to","lunch_from","lunch_to","is_active","created_at","updated_at"]
+        fields = ["id","user","full_name","specialty","consultation_minutes","max_patients_per_day","available_from","available_to","lunch_from","lunch_to","working_days","is_active","created_at","updated_at"]
         read_only_fields = ["id","created_at","updated_at"]
 
     def validate(self, attrs):

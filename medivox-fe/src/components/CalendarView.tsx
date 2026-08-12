@@ -165,6 +165,39 @@ export function CalendarView({
 
   const isDoctor = user?.role === 'doctor'
 
+  const [activeDoctorProfile, setActiveDoctorProfile] = useState<any>(null)
+
+  useEffect(() => {
+    const docId = isDoctor ? user?.doctor_profile_id : selectedDoctorId !== 'all' ? selectedDoctorId : null
+    if (docId) {
+      api.get(`/doctors/${docId}/`).then(res => {
+        setActiveDoctorProfile(res.data)
+      }).catch(err => console.error("Could not load doctor profile", err))
+    } else {
+      setActiveDoctorProfile(null)
+    }
+  }, [isDoctor, user?.doctor_profile_id, selectedDoctorId])
+
+  const dayPropGetter = useCallback(
+    (date: Date) => {
+      if (activeDoctorProfile && activeDoctorProfile.working_days) {
+        const day = date.getDay()
+        const isoDay = day === 0 ? 7 : day
+        if (!activeDoctorProfile.working_days.includes(isoDay)) {
+          return {
+            style: {
+              background: 'repeating-linear-gradient(45deg, #f1f5f9, #f1f5f9 10px, #f8fafc 10px, #f8fafc 20px)',
+              opacity: 0.6,
+              pointerEvents: 'none' as const
+            }
+          }
+        }
+      }
+      return {}
+    },
+    [activeDoctorProfile]
+  )
+
   const activeDoctorWsId = isDoctor ? (user?.doctor_profile_id || null) : (selectedDoctorId !== 'all' ? Number(selectedDoctorId) : null)
   const { lastMessage } = useQueueWebSocket(activeDoctorWsId)
 
@@ -460,6 +493,7 @@ export function CalendarView({
               toolbar: CustomToolbar
             }}
             eventPropGetter={eventPropGetter}
+            dayPropGetter={dayPropGetter}
             onDrillDown={(date: Date) => {
               setDate(date)
               setView(Views.DAY)

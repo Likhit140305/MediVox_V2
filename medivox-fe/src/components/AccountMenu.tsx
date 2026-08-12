@@ -75,7 +75,7 @@ export default function AccountMenu({ userName, userEmail, userRole, align = 'ri
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuItem className="cursor-pointer" onClick={() => {}}>
+        <DropdownMenuItem className="cursor-pointer" onClick={() => navigate('/app/profile')}>
           <UserIcon className="mr-2 h-4 w-4" />
           <span>Profile settings</span>
         </DropdownMenuItem>

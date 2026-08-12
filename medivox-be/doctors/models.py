@@ -5,6 +5,10 @@ from django.db import models
 from common.models import ClinicScopedModel
 
 
+def default_working_days():
+    return [1, 2, 3, 4, 5]
+
+
 class Doctor(ClinicScopedModel):
     user = models.OneToOneField(
         "accounts.User",
@@ -21,6 +25,7 @@ class Doctor(ClinicScopedModel):
     available_to = models.TimeField(null=True, blank=True)
     lunch_from = models.TimeField(null=True, blank=True)
     lunch_to = models.TimeField(null=True, blank=True)
+    working_days = models.JSONField(default=default_working_days)
     is_active = models.BooleanField(default=True)
 
     class Meta:
