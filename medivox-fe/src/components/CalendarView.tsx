@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { Calendar, dateFnsLocalizer, type View, Views, type Event } from 'react-big-calendar'
 import withDragAndDrop from 'react-big-calendar/lib/addons/dragAndDrop'
 import { format, parse, startOfWeek, getDay } from 'date-fns'
@@ -6,6 +6,7 @@ import { enIN } from 'date-fns/locale'
 import 'react-big-calendar/lib/css/react-big-calendar.css'
 import 'react-big-calendar/lib/addons/dragAndDrop/styles.css'
 import { useNavigate } from 'react-router-dom'
+import { CheckCircle2 } from 'lucide-react'
 import { api } from '../lib/api'
 import { Button } from './ui/Button'
 import { Card } from './ui/Card'
@@ -29,6 +30,7 @@ import {
   AlertDialogTitle,
 } from './shadcn/alert-dialog'
 import { toast } from './shadcn/toast'
+import { PatientFormDialog } from './patient-profile/PatientFormDialog'
 
 export type AppointmentDto = {
   id: number
@@ -63,13 +65,13 @@ const localizer = dateFnsLocalizer({
 const DnDCalendar = (withDragAndDrop as any).default ? (withDragAndDrop as any).default(Calendar) : withDragAndDrop(Calendar)
 
 const statusColorMap: Record<string, string> = {
-  scheduled: 'bg-blue-100 text-blue-800 border-blue-200',
-  checked_in: 'bg-amber-100 text-amber-800 border-amber-200',
-  in_progress: 'bg-amber-100 text-amber-800 border-amber-200',
-  completed: 'bg-green-100 text-green-800 border-green-200',
-  no_show: 'bg-red-100 text-red-800 border-red-200',
-  cancelled: 'bg-slate-100 text-slate-800 border-slate-200',
-  needs_reschedule: 'bg-red-500 text-white border-red-700 shadow border-2 border-dashed border-red-200'
+  scheduled: 'bg-indigo-50 text-indigo-700 border-transparent border-l-[4px] !border-l-indigo-500',
+  checked_in: 'bg-emerald-50 text-emerald-700 border-transparent border-l-[4px] !border-l-emerald-500',
+  in_progress: 'bg-amber-50 text-amber-700 border-transparent border-l-[4px] !border-l-amber-500',
+  completed: 'bg-emerald-50 text-emerald-700 border-transparent border-l-[4px] !border-l-emerald-500',
+  no_show: 'bg-rose-50 text-rose-700 border-transparent border-l-[4px] !border-l-rose-500',
+  cancelled: 'bg-slate-50 text-slate-700 border-transparent border-l-[4px] !border-l-slate-500',
+  needs_reschedule: 'bg-red-50 text-red-700 border-transparent border-l-[4px] !border-l-red-500 border-dashed'
 }
 
 type CalendarEvent = Event & {
@@ -124,12 +126,82 @@ const CustomToolbar = (toolbar: any) => {
   )
 }
 
+const PatientCombobox = ({ patientsList, value, onChange, onAddNew }: { patientsList: any[], value: string, onChange: (val: string) => void, onAddNew: () => void }) => {
+  const [isOpen, setIsOpen] = useState(false)
+  const [search, setSearch] = useState('')
+  const containerRef = useRef<HTMLDivElement>(null)
+  
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setIsOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [])
+
+  const filtered = patientsList.filter(p => p.full_name.toLowerCase().includes(search.toLowerCase()))
+  const selectedPatient = patientsList.find(p => p.id.toString() === value)
+  
+  return (
+    <div className="relative" ref={containerRef}>
+      <div 
+        className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white cursor-pointer flex justify-between items-center"
+        onClick={() => setIsOpen(!isOpen)}
+      >
+        <span className={selectedPatient ? "text-slate-900" : "text-slate-500"}>
+          {selectedPatient ? selectedPatient.full_name : "Search or Select Patient..."}
+        </span>
+        <span className="text-slate-400 text-[10px]">▼</span>
+      </div>
+      
+      {isOpen && (
+        <div className="absolute z-50 w-full mt-1 bg-white border border-slate-200 rounded-xl shadow-[0_4px_20px_-4px_rgba(0,0,0,0.1)] overflow-hidden">
+          <div className="bg-slate-50 p-2 border-b border-slate-100">
+            <input 
+              autoFocus
+              type="text"
+              placeholder="Type to search..."
+              className="w-full text-sm outline-none px-2 py-1.5 rounded-lg border border-slate-200 focus:border-indigo-300"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+            />
+          </div>
+          <div className="max-h-48 overflow-y-auto">
+            {filtered.length > 0 ? filtered.map(p => (
+              <div 
+                key={p.id}
+                className={`px-3 py-2 text-sm hover:bg-slate-50 cursor-pointer ${value === p.id.toString() ? 'bg-indigo-50 text-indigo-700 font-medium' : ''}`}
+                onClick={() => { onChange(p.id.toString()); setIsOpen(false); setSearch('') }}
+              >
+                {p.full_name}
+              </div>
+            )) : (
+              <div className="px-3 py-4 text-sm text-center text-slate-500">No matching patients.</div>
+            )}
+          </div>
+          <div className="bg-white p-2 border-t border-slate-100">
+            <button 
+              type="button"
+              className="w-full rounded-lg bg-indigo-50 text-sm text-indigo-600 font-medium hover:bg-indigo-100 py-2 transition-colors flex items-center justify-center gap-2"
+              onClick={() => { onAddNew(); setIsOpen(false); setSearch('') }}
+            >
+              + Create New Patient
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function CalendarView({
   showBookButton = false,
   user,
   doctorIdProp,
   hideDoctorSelect = false,
-  defaultView = Views.WEEK,
+  defaultView = Views.AGENDA,
   heightClass = "h-[700px]",
   hideHeader = false,
   customTitle,
@@ -202,6 +274,7 @@ export function CalendarView({
   const { lastMessage } = useQueueWebSocket(activeDoctorWsId)
 
   const [showWalkinModal, setShowWalkinModal] = useState(false)
+  const [showNewPatientModal, setShowNewPatientModal] = useState(false)
   const [patientsList, setPatientsList] = useState<{ id: number; full_name: string }[]>([])
   const [walkinForm, setWalkinForm] = useState({
     doctor: '',
@@ -356,6 +429,30 @@ export function CalendarView({
     }
   }
 
+
+  const jumpToNextAppointment = async () => {
+    try {
+      const now = new Date().toISOString()
+      const res = await api.get('/appointments/', {
+        params: {
+          starts_at_after: now,
+          ordering: 'starts_at',
+          page_size: 1,
+        }
+      })
+      const nextAppointments = Array.isArray(res.data?.results) ? res.data.results : (Array.isArray(res.data) ? res.data : [])
+      if (nextAppointments.length > 0) {
+        const nextDate = new Date(nextAppointments[0].starts_at)
+        setDate(nextDate)
+        setView(Views.DAY)
+      } else {
+        toast.add({ title: 'No upcoming appointments found.', type: 'info' })
+      }
+    } catch (err) {
+      toast.add({ title: 'Failed to find next appointment.', type: 'error' })
+    }
+  }
+
   const events: CalendarEvent[] = appointments.map(appt => {
     const start = new Date(appt.starts_at)
     let end = new Date(appt.ends_at)
@@ -374,12 +471,28 @@ export function CalendarView({
   })
 
   const onEventDrop = (args: any) => {
-    if (isDoctor) return
+    const now = new Date()
+    if (new Date(args.event.start) < now) {
+      toast.add({ title: "Cannot reschedule past appointments.", type: 'error' })
+      return
+    }
+    if (new Date(args.start) < now) {
+      toast.add({ title: "Cannot move appointments to a past time.", type: 'error' })
+      return
+    }
     setConfirmAction({ type: 'drop', event: args.event, start: args.start, end: args.end })
   }
 
   const onEventResize = (args: any) => {
-    if (isDoctor) return
+    const now = new Date()
+    if (new Date(args.event.start) < now) {
+      toast.add({ title: "Cannot resize past appointments.", type: 'error' })
+      return
+    }
+    if (new Date(args.start) < now) {
+      toast.add({ title: "Cannot resize appointments to a past time.", type: 'error' })
+      return
+    }
     setConfirmAction({ type: 'resize', event: args.event, start: args.start, end: args.end })
   }
 
@@ -409,9 +522,9 @@ export function CalendarView({
   const eventPropGetter = useCallback(
     (event: CalendarEvent) => {
       const status = event.resource?.status
-      const colorClass = statusColorMap[status] || 'bg-slate-100 text-slate-800 border-slate-200'
+      const colorClass = statusColorMap[status] || 'bg-slate-50 text-slate-800 border-transparent border-l-[4px] !border-l-slate-400'
       return {
-        className: `border rounded-md px-1.5 py-0.5 text-xs font-medium shadow-sm transition-all hover:brightness-95 overflow-hidden ${colorClass}`,
+        className: `border rounded-r-xl rounded-l-sm px-2 py-1.5 text-xs font-medium transition-all hover:brightness-95 overflow-hidden shadow-sm ${colorClass}`,
       }
     },
     []
@@ -426,6 +539,15 @@ export function CalendarView({
       </div>
     )
   }
+
+  const [categories, setCategories] = useState({
+    'Consultation': true,
+    'Follow-up': true,
+    'Routine Checkup': true,
+    'Emergency': false
+  })
+  
+  const [priorityFilter, setPriorityFilter] = useState('All')
 
   return (
     <div className="space-y-6">
@@ -456,7 +578,7 @@ export function CalendarView({
               </Button>
             )}
             {!isDoctor && showBookButton && (
-              <Button variant="primary" onClick={() => navigate(`/app/booking?date=${format(date, 'yyyy-MM-dd')}`)}>
+              <Button variant="default" onClick={() => navigate(`/app/booking?date=${format(date, 'yyyy-MM-dd')}`)}>
                 Book Appointment
               </Button>
             )}
@@ -464,8 +586,104 @@ export function CalendarView({
         </div>
       )}
 
-      <Card className="p-4 bg-white relative">
+      <div className="grid grid-cols-1 lg:grid-cols-[300px_1fr] gap-6">
+        {/* Sidebar */}
+        <div className="space-y-6">
+          {/* Mini Calendar Widget */}
+          <Card className="p-5 bg-white border-none shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] rounded-2xl">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-semibold text-slate-900 text-sm">
+                {date.toLocaleString('default', { month: 'long', year: 'numeric' })}
+              </h3>
+              <div className="flex gap-1 text-slate-400">
+                <button onClick={() => setDate(new Date(date.getFullYear(), date.getMonth() - 1, 1))} className="hover:text-slate-900">&lt;</button>
+                <button onClick={() => setDate(new Date(date.getFullYear(), date.getMonth() + 1, 1))} className="hover:text-slate-900">&gt;</button>
+              </div>
+            </div>
+            
+            <div className="grid grid-cols-7 text-center text-[10px] font-medium text-slate-400 mb-2">
+              <div>Mo</div><div>Tu</div><div>We</div><div>Th</div><div>Fr</div><div>Sa</div><div>Su</div>
+            </div>
+            <div className="grid grid-cols-7 text-center text-xs text-slate-700 gap-y-2">
+              {Array.from({ length: new Date(date.getFullYear(), date.getMonth(), 1).getDay() === 0 ? 6 : new Date(date.getFullYear(), date.getMonth(), 1).getDay() - 1 }).map((_, i) => (
+                <div key={`empty-${i}`}></div>
+              ))}
+              {Array.from({ length: new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate() }).map((_, i) => {
+                const day = i + 1;
+                const isSelected = date.getDate() === day;
+                return (
+                  <div key={day} className="flex justify-center">
+                    <button 
+                      onClick={() => setDate(new Date(date.getFullYear(), date.getMonth(), day))}
+                      className={`w-6 h-6 flex items-center justify-center rounded-full ${isSelected ? 'bg-indigo-500 text-white font-bold shadow-sm' : 'hover:bg-slate-100'}`}
+                    >
+                      {day}
+                    </button>
+                  </div>
+                )
+              })}
+            </div>
+          </Card>
+
+          {/* Categories */}
+          <Card className="p-5 bg-white border-none shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] rounded-2xl">
+            <h3 className="font-semibold text-slate-900 text-sm mb-4">Categories</h3>
+            <div className="space-y-3">
+              {Object.entries(categories).map(([cat, isChecked], idx) => {
+                const colors = ['bg-emerald-500', 'bg-indigo-500', 'bg-purple-500', 'bg-rose-500'];
+                const color = colors[idx % colors.length];
+                return (
+                  <label key={cat} className="flex items-center justify-between cursor-pointer group">
+                    <div className="flex items-center gap-3">
+                      <div className={`w-4 h-4 rounded-[4px] flex items-center justify-center transition-colors ${isChecked ? color : 'bg-slate-200 group-hover:bg-slate-300'}`}>
+                        {isChecked && <CheckCircle2 className="w-3 h-3 text-white" />}
+                      </div>
+                      <span className={`text-xs font-medium ${isChecked ? 'text-slate-800' : 'text-slate-500'}`}>{cat}</span>
+                    </div>
+                  </label>
+                )
+              })}
+            </div>
+          </Card>
+
+          {/* Prioritize */}
+          <Card className="p-5 bg-white border-none shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] rounded-2xl">
+            <h3 className="font-semibold text-slate-900 text-sm mb-4">Prioritize</h3>
+            <div className="space-y-3">
+              {['All', 'Urgent', 'Routine'].map((p) => (
+                <label key={p} className="flex items-center justify-between cursor-pointer group">
+                  <div className="flex items-center gap-3">
+                    <div className={`w-3.5 h-3.5 rounded-full border-[3.5px] transition-colors ${priorityFilter === p ? 'border-indigo-500 bg-white' : 'border-slate-200 bg-transparent group-hover:border-slate-300'}`} />
+                    <span className={`text-xs font-medium ${priorityFilter === p ? 'text-slate-800' : 'text-slate-500'}`}>{p}</span>
+                  </div>
+                </label>
+              ))}
+            </div>
+          </Card>
+        </div>
+
+        {/* Main Area */}
+        <Card className="p-5 bg-white border-none shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] rounded-2xl relative min-h-[500px]">
         {loading && <div className="absolute inset-0 z-10 bg-white/50 backdrop-blur-sm flex items-center justify-center"><div className="w-6 h-6 border-2 border-slate-900 border-t-transparent rounded-full animate-spin" /></div>}
+        
+        {/* EMPTY STATE */}
+        {events.length === 0 && !loading && view === Views.DAY && (
+          <div className="absolute inset-0 z-[5] flex flex-col items-center justify-center bg-white/90 backdrop-blur-sm rounded-xl">
+            <div className="text-center p-8 max-w-md">
+              <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <svg className="w-8 h-8 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+              </div>
+              <h3 className="text-lg font-semibold text-slate-900 mb-2">No appointments scheduled</h3>
+              <p className="text-sm text-slate-500 mb-6">There are no bookings for the selected date.</p>
+              <Button onClick={jumpToNextAppointment} className="bg-slate-900 text-white hover:bg-slate-800">
+                Jump to next appointment
+              </Button>
+            </div>
+          </div>
+        )}
+
         <div className={`${heightClass} rbc-custom-theme`}>
           <DnDCalendar
             localizer={localizer}
@@ -501,6 +719,7 @@ export function CalendarView({
           />
         </div>
       </Card>
+      </div>
 
       <AlertDialog open={!!confirmAction} onOpenChange={(open) => { if (!open) setConfirmAction(null) }}>
         <AlertDialogContent>
@@ -551,17 +770,12 @@ export function CalendarView({
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">Patient</label>
-              <select
+              <PatientCombobox 
+                patientsList={patientsList}
                 value={walkinForm.patient}
-                onChange={e => setWalkinForm({ ...walkinForm, patient: e.target.value })}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
-                required
-              >
-                <option value="">Select Patient</option>
-                {patientsList.map(p => (
-                  <option key={p.id} value={p.id}>{p.full_name}</option>
-                ))}
-              </select>
+                onChange={(val) => setWalkinForm({ ...walkinForm, patient: val })}
+                onAddNew={() => setShowNewPatientModal(true)}
+              />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
@@ -611,7 +825,7 @@ export function CalendarView({
             </div>
             <div className="flex justify-end gap-3 pt-2">
               <Button variant="secondary" type="button" onClick={() => setShowWalkinModal(false)}>Cancel</Button>
-              <Button variant="primary" type="submit" disabled={submittingWalkin}>
+              <Button variant="default" type="submit" disabled={submittingWalkin}>
                 {submittingWalkin ? 'Checking...' : 'Check Availability & Book'}
               </Button>
             </div>
@@ -653,7 +867,7 @@ export function CalendarView({
           <div className="flex justify-end gap-3">
             <Button variant="secondary" onClick={() => setSuggestedShifts(null)}>Back</Button>
             <Button
-              variant="primary"
+              variant="default"
               onClick={() => void handleConfirmWalkin(suggestedShifts || [])}
               disabled={submittingWalkin}
             >
@@ -662,6 +876,21 @@ export function CalendarView({
           </div>
         </DialogContent>
       </Dialog>
+
+      <PatientFormDialog 
+        isOpen={showNewPatientModal} 
+        onOpenChange={setShowNewPatientModal} 
+        onSuccess={async (id) => {
+          try {
+            const res = await api.get('/patients/', { params: { page_size: 100 } })
+            const results = Array.isArray(res.data?.results) ? res.data.results : (Array.isArray(res.data) ? res.data : [])
+            setPatientsList(results)
+            setWalkinForm(prev => ({ ...prev, patient: String(id) }))
+          } catch (err) {
+            console.error('Failed to refresh patients list', err)
+          }
+        }} 
+      />
     </div>
   )
 }

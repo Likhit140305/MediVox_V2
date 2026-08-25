@@ -1,6 +1,8 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Card } from '../components/ui/Card'
 import { Button } from '../components/ui/Button'
+import { api } from '../lib/api'
+import { useUIStore } from '../store/uistore'
 
 const LANGUAGES = [
   { id: 'en', label: 'English', native: 'English' },
@@ -14,35 +16,153 @@ const LANGUAGES = [
   { id: 'mr', label: 'Marathi', native: 'मराठी' },
 ]
 
-export default function Settings() {
-  const [activeLanguages, setActiveLanguages] = useState<Set<string>>(new Set(['en', 'hi', 'ta']))
-  const [selectedAgent, setSelectedAgent] = useState('Follow-up - English')
-  const [greeting, setGreeting] = useState('नमस्ते {patient_name}, Sunrise Polyclinic से आपके फॉलो-अप के बारे में।')
-  const [systemPrompt, setSystemPrompt] = useState('आप {patient_name} से हिंदी में {reason} के बारे में बात कर रहे हैं। फ़ॉलो-अप ड्यू है यह समझाएँ, डॉक्टर के अगले स्लॉट सुझाएँ, और book_appointment से बुक करें। चिकित्सा सलाह न दें।')
+const PURPOSES = ['Follow-up', 'Consultation']
 
+interface AgentConfig {
+  id?: number
+  purpose: string
+  language: string
+  first_greeting: string
+  system_prompt: string
+  is_active: boolean
+}
+
+export default function Settings() {
+  const [configs, setConfigs] = useState<AgentConfig[]>([])
+  const [activeLanguages, setActiveLanguages] = useState<Set<string>>(new Set(['en']))
+  const [selectedAgentKey, setSelectedAgentKey] = useState<string>('Follow-up:en')
+  
+  const [greeting, setGreeting] = useState('')
+  const [systemPrompt, setSystemPrompt] = useState('')
+  const [isSaving, setIsSaving] = useState(false)
+  
+  const { addToast } = useUIStore()
+
+  useEffect(() => {
+    fetchConfigs()
+  }, [])
+
+  const fetchConfigs = async () => {
+    try {
+      const res = await api.get('/ai/agent-configurations/', { params: { page_size: 100 } })
+      const data: AgentConfig[] = res.data.results || res.data
+      setConfigs(data)
+      
+      const langs = new Set<string>()
+      data.forEach(c => {
+        if (c.is_active) langs.add(c.language)
+      })
+      if (langs.size > 0) setActiveLanguages(langs)
+    } catch (err) {
+      console.error(err)
+      addToast('Failed to load AI configurations.', 'error')
+    }
+  }
+
+  // Generate the active agents dropdown based on selected languages
   const dynamicAgents = React.useMemo(() => {
-    const agents: string[] = []
+    const agents: { key: string, label: string, purpose: string, langId: string }[] = []
     LANGUAGES.filter(l => activeLanguages.has(l.id)).forEach(lang => {
-      agents.push(`Follow-up - ${lang.label}`)
-      agents.push(`Consultation - ${lang.label}`)
+      PURPOSES.forEach(purpose => {
+        agents.push({
+          key: `${purpose}:${lang.id}`,
+          label: `${purpose} - ${lang.label}`,
+          purpose,
+          langId: lang.id
+        })
+      })
     })
-    return agents.length > 0 ? agents : ['No languages selected']
+    return agents
   }, [activeLanguages])
 
-  React.useEffect(() => {
-    if (!dynamicAgents.includes(selectedAgent) && dynamicAgents.length > 0) {
-      setSelectedAgent(dynamicAgents[0])
+  // When dropdown changes, load the matching config text
+  useEffect(() => {
+    if (dynamicAgents.length > 0) {
+      if (!dynamicAgents.find(a => a.key === selectedAgentKey)) {
+        setSelectedAgentKey(dynamicAgents[0].key)
+      }
     }
-  }, [dynamicAgents, selectedAgent])
+  }, [dynamicAgents, selectedAgentKey])
 
-  const toggleLanguage = (id: string) => {
-    const next = new Set(activeLanguages)
-    if (next.has(id)) {
-      next.delete(id)
+  useEffect(() => {
+    const [purpose, langId] = selectedAgentKey.split(':')
+    const match = configs.find(c => c.purpose === purpose && c.language === langId)
+    
+    if (match) {
+      setGreeting(match.first_greeting)
+      setSystemPrompt(match.system_prompt)
     } else {
-      next.add(id)
+      setGreeting('')
+      setSystemPrompt('')
     }
+  }, [selectedAgentKey, configs])
+
+  const toggleLanguage = async (langId: string) => {
+    const next = new Set(activeLanguages)
+    const isActivating = !next.has(langId)
+    
+    if (isActivating) next.add(langId)
+    else next.delete(langId)
+    
     setActiveLanguages(next)
+
+    // For simplicity, we create default empty configs for a newly activated language 
+    // or deactivate them if removed. We patch/post to backend immediately.
+    try {
+      const promises = PURPOSES.map(async purpose => {
+        const existing = configs.find(c => c.purpose === purpose && c.language === langId)
+        if (existing && existing.id) {
+          // patch is_active
+          return api.patch(`/ai/agent-configurations/${existing.id}/`, { is_active: isActivating })
+        } else if (isActivating) {
+          // create new
+          return api.post(`/ai/agent-configurations/`, {
+            purpose,
+            language: langId,
+            first_greeting: `Hello from ${purpose} bot`,
+            system_prompt: `You are a ${purpose} assistant.`,
+            is_active: true
+          })
+        }
+      })
+      await Promise.all(promises)
+      await fetchConfigs()
+      addToast(`Language ${isActivating ? 'activated' : 'deactivated'}.`, 'success')
+    } catch (err) {
+      console.error(err)
+      addToast('Failed to update language settings.', 'error')
+    }
+  }
+
+  const handleSavePrompt = async () => {
+    const [purpose, langId] = selectedAgentKey.split(':')
+    const existing = configs.find(c => c.purpose === purpose && c.language === langId)
+    
+    setIsSaving(true)
+    try {
+      if (existing && existing.id) {
+        await api.patch(`/ai/agent-configurations/${existing.id}/`, {
+          first_greeting: greeting,
+          system_prompt: systemPrompt,
+          is_active: true
+        })
+      } else {
+        await api.post(`/ai/agent-configurations/`, {
+          purpose,
+          language: langId,
+          first_greeting: greeting,
+          system_prompt: systemPrompt,
+          is_active: true
+        })
+      }
+      addToast('Prompt changes saved.', 'success')
+      await fetchConfigs()
+    } catch (err) {
+      console.error(err)
+      addToast('Failed to save prompt changes.', 'error')
+    } finally {
+      setIsSaving(false)
+    }
   }
 
   return (
@@ -85,12 +205,16 @@ export default function Settings() {
             <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Agent (purpose & language)</label>
             <select 
               className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
-              value={selectedAgent}
-              onChange={(e) => setSelectedAgent(e.target.value)}
+              value={selectedAgentKey}
+              onChange={(e) => setSelectedAgentKey(e.target.value)}
             >
-              {dynamicAgents.map(agent => (
-                <option key={agent} value={agent}>{agent}</option>
-              ))}
+              {dynamicAgents.length === 0 ? (
+                <option value="">No languages selected</option>
+              ) : (
+                dynamicAgents.map(agent => (
+                  <option key={agent.key} value={agent.key}>{agent.label}</option>
+                ))
+              )}
             </select>
           </div>
 
@@ -114,7 +238,9 @@ export default function Settings() {
           </div>
           
           <div className="flex">
-            <Button variant="primary">Save prompt changes</Button>
+            <Button variant="default" onClick={handleSavePrompt} disabled={isSaving || dynamicAgents.length === 0}>
+              {isSaving ? 'Saving...' : 'Save prompt changes'}
+            </Button>
           </div>
         </div>
       </Card>

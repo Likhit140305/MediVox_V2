@@ -12,6 +12,8 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from accounts.models import User
+from patients.models import Patient
+from appointments.models import Appointment
 from accounts.permissions import IsClinicAdmin, PublicEndpointPermission
 from accounts.serializers import (
 	ForgotPasswordSerializer,
@@ -172,6 +174,14 @@ class RefreshView(APIView):
 		return response
 
 
+class WebSocketTicketView(APIView):
+	permission_classes = [IsAuthenticated]
+
+	def get(self, request):
+		refresh = RefreshToken.for_user(request.user)
+		return Response({"ticket": str(refresh.access_token)})
+
+
 class LogoutView(APIView):
 	permission_classes = [IsAuthenticated]
 
@@ -213,7 +223,7 @@ class MeView(APIView):
 		return Response(UserMeSerializer(request.user).data)
 
 
-class DashboardView(APIView):
+class AccessView(APIView):
 	permission_classes = [IsClinicAdmin]
 
 	def get(self, request):
@@ -260,6 +270,57 @@ class DashboardView(APIView):
 				"clinic_name": clinic.name,
 			}
 		)
+
+
+class DashboardStatsView(APIView):
+	permission_classes = [IsClinicAdmin]
+
+	def get(self, request):
+		from patients.models import Patient
+		from appointments.models import Appointment
+
+		clinic = request.user.clinic
+		
+		# Alternatively, anyone with role=doctor or is_doctor=True
+		total_doctors = User.objects.filter(clinic=clinic, is_active=True, is_doctor=True).count()
+
+		total_receptionists = User.objects.filter(
+			clinic=clinic,
+			role=User.Role.RECEPTIONIST,
+			is_active=True,
+			membership_status=User.MembershipStatus.ACTIVE,
+		).count()
+
+		total_patients = Patient.objects.filter(clinic=clinic).count()
+
+		now = timezone.now()
+		upcoming_appointments_qs = Appointment.objects.filter(
+			clinic=clinic,
+			starts_at__gte=now,
+			is_active=True
+		).exclude(
+			status__in=[Appointment.Status.COMPLETED, Appointment.Status.CANCELLED, Appointment.Status.NO_SHOW]
+		).order_by("starts_at")[:10]
+
+		upcoming_appointments = [
+			{
+				"id": appt.id,
+				"status": appt.status,
+				"reason": appt.reason,
+				"starts_at": appt.starts_at,
+				"ends_at": appt.ends_at,
+				"patient_name": appt.patient.full_name,
+				"doctor_name": appt.doctor.user.full_name if appt.doctor and appt.doctor.user else None,
+			}
+			for appt in upcoming_appointments_qs
+		]
+
+		return Response({
+			"total_doctors": total_doctors,
+			"total_receptionists": total_receptionists,
+			"total_patients": total_patients,
+			"upcoming_appointments": upcoming_appointments
+		})
 
 
 class UserDeactivateView(APIView):

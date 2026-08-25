@@ -13,7 +13,7 @@ export type Toast = {
 type UIState = {
   activeTab: ConsoleTab
   isSidebarOpen: boolean
-  selectedPatientId: string | null
+  selectedPatientId: string | number | null
   selectedPatient: any | null
   selectedDoctor: string
   selectedLocation: string
@@ -25,7 +25,7 @@ type UIState = {
 type UIActions = {
   setActiveTab: (activeTab: ConsoleTab) => void
   toggleSidebar: () => void
-  setSelectedPatientId: (selectedPatientId: string | null) => void
+  setSelectedPatientId: (selectedPatientId: string | number | null) => void
   setSelectedPatient: (selectedPatient: any | null) => void
   setSelectedDoctor: (selectedDoctor: string) => void
   setSelectedLocation: (selectedLocation: string) => void
@@ -60,7 +60,7 @@ export const useUIStore = create<UIState & UIActions>((set) => ({
   addToast: (message, type = 'info') => {
     toast.add({ title: message, type })
   },
-  removeToast: (id) => {
+  removeToast: (_id) => {
     // Unsupported in this delegated setup natively without keeping IDs, but rarely used directly.
   },
   triggerRefresh: () => set((state) => ({ refreshTick: state.refreshTick + 1 })),

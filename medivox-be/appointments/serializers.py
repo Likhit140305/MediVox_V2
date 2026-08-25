@@ -5,11 +5,13 @@ from appointments.models import Appointment
 
 class AppointmentSerializer(serializers.ModelSerializer):
     patient_name = serializers.CharField(source='patient.full_name', read_only=True)
+    patient_phone = serializers.CharField(source='patient.phone', read_only=True)
+    patient_email = serializers.CharField(source='patient.email', read_only=True)
     doctor_name = serializers.CharField(source='doctor.user.full_name', read_only=True)
 
     class Meta:
         model = Appointment
-        fields = ["id","patient","patient_name","doctor","doctor_name","starts_at","ends_at","reason","status","priority","source","created_at","updated_at"]
+        fields = ["id","patient","patient_name","patient_phone","patient_email","doctor","doctor_name","starts_at","ends_at","reason","status","priority","source","created_at","updated_at"]
         read_only_fields = ["id","created_at","updated_at"]
     def validate(self, attrs):
         if attrs.get("ends_at") and attrs.get("starts_at") and attrs["ends_at"] <= attrs["starts_at"]: raise serializers.ValidationError({"ends_at":"Must be after starts_at."})

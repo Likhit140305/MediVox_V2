@@ -47,7 +47,7 @@ export default function Patients() {
           <h1 className="text-2xl font-bold">Patients</h1>
           <p className="text-sm text-slate-500">Click a patient for full history.</p>
         </div>
-        <Button variant="primary" onClick={() => alert('New patient form not implemented yet')}>
+        <Button variant="default" onClick={() => alert('New patient form not implemented yet')}>
           New patient
         </Button>
       </div>

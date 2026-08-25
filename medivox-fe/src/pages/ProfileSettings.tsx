@@ -126,7 +126,7 @@ export default function ProfileSettings({ user, reloadUser }: ProfileSettingsPro
               />
             </div>
 
-            <Button type="submit" variant="primary" disabled={isUpdatingAccount}>
+            <Button type="submit" variant="default" disabled={isUpdatingAccount}>
               {isUpdatingAccount ? 'Saving...' : 'Update Name'}
             </Button>
           </form>
@@ -165,7 +165,7 @@ export default function ProfileSettings({ user, reloadUser }: ProfileSettingsPro
                 />
               </div>
 
-              <Button type="submit" variant="primary" disabled={isUpdatingDoctor}>
+              <Button type="submit" variant="default" disabled={isUpdatingDoctor}>
                 {isUpdatingDoctor ? 'Saving...' : 'Save Settings'}
               </Button>
             </form>

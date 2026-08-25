@@ -13,7 +13,7 @@ phone_validator = RegexValidator(
 class PatientSerializer(serializers.ModelSerializer):
     class Meta:
         model = Patient
-        fields = ["id","full_name","date_of_birth","gender","phone","email","preferred_language",#"abha_number",
+        fields = ["id","full_name","date_of_birth","gender","blood_group","phone","email","emergency_contact_name","emergency_contact_phone","preferred_language",#"abha_number",
         "notes","is_active","created_at","updated_at"]
         read_only_fields = ["id","created_at","updated_at"]
 

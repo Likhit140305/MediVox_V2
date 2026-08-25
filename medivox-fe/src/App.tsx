@@ -516,7 +516,7 @@ function VerifyEmailPage() {
       <div className="space-y-4">
         <p className="text-sm text-slate-600">{statusMessage}</p>
         {token && !isSuccess && <button className="w-full rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:ring-offset-2" onClick={verify}>Verify now</button>}
-        {isSuccess && <Link to="/login" className="inline-flex w-full justify-center rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-500">Continue to Sign in</Link>}
+        {isSuccess && <Link to="/login" className="inline-flex w-full justify-center rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800">Continue to Sign in</Link>}
       </div>
     </AuthShell>
   )

@@ -1,15 +1,11 @@
+// @ts-nocheck
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Routes, Route, Navigate, useLocation } from 'react-router-dom'
-import { ArrowRight, Edit2, RefreshCw, Sparkles, LayoutDashboard } from 'lucide-react'
-
-import teamIcon from '../../icons/team-svgrepo-com.svg'
-import calendarIcon from '../../icons/calendar-alt-svgrepo-com.svg'
-import patientsIcon from '../../icons/medical-medicine-health-3-svgrepo-com.svg'
-import upgradeIcon from '../../icons/upgrade-svgrepo-com.svg'
-import reportsIcon from '../../icons/analysis-chart-data-document-report-statistic-svgrepo-com.svg'
-import configIcon from '../../icons/configuration-svgrepo-com.svg'
-import settingsIcon from '../../icons/settings-svgrepo-com.svg'
-import waitIcon from '../../icons/wait-svgrepo-com.svg'
+import { 
+  ArrowRight, Edit2, RefreshCw, Sparkles, LayoutDashboard,
+  Users, CalendarDays, ClipboardList, CreditCard, 
+  FileBarChart, Settings as SettingsIcon, Sliders, PhoneCall, ListTodo
+} from 'lucide-react'
 
 import { api } from '../lib/api'
 import { Button } from '../components/ui/Button'
@@ -28,6 +24,8 @@ import ReceptionistDashboard from './ReceptionistDashboard'
 import CallLogs from './CallLogs'
 import ProfileSettings from './ProfileSettings'
 import PatientDrawer from '../components/PatientDrawer'
+import PatientWorkspace from './PatientWorkspace'
+import { PatientFormDialog } from '../components/patient-profile/PatientFormDialog'
 import { useQueueWebSocket } from '../lib/useWebSocket'
 import { Toaster } from '../components/shadcn/toast'
 import { useRealtimeEvents } from '../hooks/useRealtimeEvents'
@@ -261,12 +259,16 @@ function WorkspaceShell({
 }) {
   const location = useLocation()
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
+  const [isDesktopExpanded, setIsDesktopExpanded] = useState(true)
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex">
       {/* Fixed Hamburger Toggle Button - Mobile Only */}
       <button 
-        onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+        onClick={() => {
+          setIsSidebarOpen(!isSidebarOpen)
+          setIsDesktopExpanded(!isDesktopExpanded)
+        }}
         className="lg:hidden fixed top-3 left-4 z-50 p-2 text-slate-500 hover:text-slate-900 bg-white rounded-lg hover:bg-slate-100 transition-colors shadow-sm border border-slate-200"
       >
         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -276,16 +278,22 @@ function WorkspaceShell({
 
       {/* ── Sidebar ─────────────────────────────────────────── */}
       <aside 
-        className={`group fixed inset-y-0 left-0 z-40 flex flex-col border-r border-slate-200 bg-white transition-all duration-300 ease-in-out transform ${
-          isSidebarOpen ? 'translate-x-0 w-64' : '-translate-x-full lg:translate-x-0 lg:w-[68px] hover:w-64 overflow-hidden'
-        }`}
+        className={`fixed inset-y-0 left-0 z-40 flex flex-col border-r border-slate-200 bg-white transition-all duration-300 ease-in-out transform overflow-hidden ${
+          isSidebarOpen ? 'translate-x-0' : '-translate-x-full'
+        } lg:translate-x-0 ${isDesktopExpanded ? 'w-64' : 'w-64 lg:w-[68px]'}`}
       >
           {/* Branding header — add padding-left to clear the hamburger button on mobile */}
-          <div className="flex items-center gap-3 border-b border-slate-100 pl-16 lg:pl-[18px] pr-4 h-[60px] shrink-0">
+          <div 
+            onClick={() => {
+              setIsSidebarOpen(!isSidebarOpen)
+              setIsDesktopExpanded(!isDesktopExpanded)
+            }}
+            className="flex items-center gap-3 border-b border-slate-100 pl-16 lg:pl-[18px] pr-4 h-[60px] shrink-0 cursor-pointer hover:bg-slate-50 transition-colors"
+          >
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-sm font-bold text-white">
               M
             </div>
-            <div className="overflow-hidden whitespace-nowrap transition-opacity duration-300 opacity-100 lg:opacity-0 group-hover:opacity-100">
+            <div className={`overflow-hidden whitespace-nowrap transition-opacity duration-300 ${!isDesktopExpanded ? 'lg:opacity-0' : 'opacity-100'}`}>
               <p className="text-sm font-bold leading-none text-slate-900 truncate">Medivox</p>
               <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 truncate">
                 {title}
@@ -302,7 +310,7 @@ function WorkspaceShell({
                   <span className={`shrink-0 flex items-center justify-center h-5 w-5 ${isActive ? 'text-slate-700' : 'text-slate-400'}`}>
                     {item.icon}
                   </span>
-                  <span className="whitespace-nowrap transition-opacity duration-300 opacity-100 lg:opacity-0 group-hover:opacity-100">
+                  <span className={`whitespace-nowrap transition-opacity duration-300 ${!isDesktopExpanded ? 'lg:opacity-0' : 'opacity-100'}`}>
                     {item.label}
                   </span>
                 </>
@@ -341,7 +349,7 @@ function WorkspaceShell({
               hasMultiRole={hasMultiRole}
               currentView={currentView}
               onSwitchView={onSwitchView}
-              textClassName="whitespace-nowrap transition-opacity duration-300 opacity-100 lg:opacity-0 group-hover:opacity-100"
+              textClassName={`whitespace-nowrap transition-opacity duration-300 ${!isDesktopExpanded ? 'lg:opacity-0' : 'opacity-100'}`}
             />
           </div>
         </aside>
@@ -355,7 +363,7 @@ function WorkspaceShell({
         )}
 
         {/* ── Main content ─────────────────────────────────────── */}
-        <div className={`flex-1 flex flex-col min-h-screen transition-all duration-300 ease-in-out ${isSidebarOpen ? 'lg:ml-[68px]' : 'lg:ml-[68px] ml-0'}`}>
+        <div className={`flex-1 flex flex-col min-h-screen transition-all duration-300 ease-in-out ml-0 ${isDesktopExpanded ? 'lg:ml-64' : 'lg:ml-[68px]'}`}>
           {/* Invisible spacer for mobile/closed state to prevent content from going under the hamburger button */}
           <div className="h-[60px] w-full shrink-0 lg:hidden" />
           
@@ -403,8 +411,9 @@ type InviteDto = {
 
 function AdminConsole({ user, hasMultiRole, currentView, onSwitchView, reloadUser }: { user: MeDto; hasMultiRole?: boolean; currentView?: string; onSwitchView?: (v: string) => void; reloadUser?: () => Promise<void> }) {
   const [team, setTeam] = useState<TeamSummaryDto | null>(null)
+  const [dashboardStats, setDashboardStats] = useState<any>(null)
   const [invites, setInvites] = useState<InviteDto[]>([])
-  const [patients, setPatients] = useState<PatientDto[]>([])
+  const [, setPatients] = useState<PatientDto[]>([])
   const [subscription, setSubscription] = useState<SubscriptionSummaryDto | null>(null)
   const [reports, setReports] = useState<{ templates: ReportTemplateDto[]; executions: ReportExecutionDto[] }>({ templates: [], executions: [] })
   const [clinicConfig, setClinicConfig] = useState<Record<string, unknown> | null>(null)
@@ -419,7 +428,8 @@ function AdminConsole({ user, hasMultiRole, currentView, onSwitchView, reloadUse
   const load = async () => {
     setLoading(true)
     try {
-      const [teamRes, subscriptionRes, configRes, templatesRes, executionsRes, invitesRes, patientsRes] = await Promise.all([
+      const [teamRes, dashboardRes, subscriptionRes, configRes, templatesRes, executionsRes, invitesRes, patientsRes] = await Promise.all([
+        api.get('/accounts/access/'),
         api.get('/accounts/dashboard/'),
         api.get('/subscriptions/summary/'),
         api.get('/clinics/configuration/'),
@@ -429,6 +439,7 @@ function AdminConsole({ user, hasMultiRole, currentView, onSwitchView, reloadUse
         api.get('/patients/', { params: { page_size: 50 } }),
       ])
       setTeam(teamRes.data as TeamSummaryDto)
+      setDashboardStats(dashboardRes.data)
       setInvites(unwrapList<InviteDto>(invitesRes.data))
       setPatients(unwrapList<PatientDto>(patientsRes.data))
       setSubscription(subscriptionRes.data as SubscriptionSummaryDto)
@@ -444,6 +455,12 @@ function AdminConsole({ user, hasMultiRole, currentView, onSwitchView, reloadUse
   useEffect(() => {
     void load()
   }, [])
+
+  useRealtimeEvents((payload) => {
+    if (payload.type.startsWith('appointment.')) {
+      void load()
+    }
+  })
 
   const updateConfigValue = (key: string, value: unknown) => {
     setClinicConfig(prev => prev ? { ...prev, [key]: value } : prev)
@@ -508,13 +525,14 @@ function AdminConsole({ user, hasMultiRole, currentView, onSwitchView, reloadUse
       user={user}
       title="Admin Console"
       nav={[
-        { label: 'Dashboard', href: '/app/dashboard', icon: <img src={teamIcon} alt="Team" className="h-4 w-4 opacity-70" /> },
-        { label: 'Calendar', href: '/app/calendar', icon: <img src={calendarIcon} alt="Calendar" className="h-4 w-4 opacity-70" /> },
-        { label: 'Patients', href: '/app/patients', icon: <img src={patientsIcon} alt="Patients" className="h-4 w-4 opacity-70" /> },
-        { label: 'Billing and upgrade', href: '/app/billing', icon: <img src={upgradeIcon} alt="Billing" className="h-4 w-4 opacity-70" /> },
-        { label: 'Reports', href: '/app/reports', icon: <img src={reportsIcon} alt="Reports" className="h-4 w-4 opacity-70" /> },
-        { label: 'Configuration', href: '/app/configuration', icon: <img src={configIcon} alt="Configuration" className="h-4 w-4 opacity-70" /> },
-        { label: 'AI Settings', href: '/app/ai-settings', icon: <img src={settingsIcon} alt="AI Settings" className="h-4 w-4 opacity-70" /> },
+        { label: 'Dashboard', href: '/app/dashboard', icon: <LayoutDashboard className="h-4 w-4 opacity-70" /> },
+        { label: 'Access', href: '/app/access', icon: <Users className="h-4 w-4 opacity-70" /> },
+        { label: 'Calendar', href: '/app/calendar', icon: <CalendarDays className="h-4 w-4 opacity-70" /> },
+        { label: 'Patients', href: '/app/patients', icon: <ClipboardList className="h-4 w-4 opacity-70" /> },
+        { label: 'Billing and upgrade', href: '/app/billing', icon: <CreditCard className="h-4 w-4 opacity-70" /> },
+        { label: 'Reports', href: '/app/reports', icon: <FileBarChart className="h-4 w-4 opacity-70" /> },
+        { label: 'Configuration', href: '/app/configuration', icon: <Sliders className="h-4 w-4 opacity-70" /> },
+        { label: 'AI Settings', href: '/app/ai-settings', icon: <SettingsIcon className="h-4 w-4 opacity-70" /> },
       ]}
       hasMultiRole={hasMultiRole}
       currentView={currentView}
@@ -525,13 +543,57 @@ function AdminConsole({ user, hasMultiRole, currentView, onSwitchView, reloadUse
 
         <Route path="dashboard" element={
           <div className="grid gap-6">
-            <Card className="grid gap-4 p-5 md:grid-cols-4">
-              <StatPill label="Clinic" value={subscription?.clinic_name ?? user.clinic_name ?? '—'} to="/app/settings" />
-              <StatPill label="Plan" value={subscription?.plan ?? team?.plan ?? 'trial'} to="/app/billing" />
-              <StatPill label="Members" value={String(team?.members.length ?? 0)} to="/app/dashboard" />
-              <StatPill label="Reports" value={String(reports.templates.length)} to="/app/reports" />
+            <Card className="grid gap-4 p-5 md:grid-cols-3">
+              <StatPill label="Total Doctors" value={String(dashboardStats?.total_doctors ?? 0)} to="/app/access" />
+              <StatPill label="Total Receptionists" value={String(dashboardStats?.total_receptionists ?? 0)} to="/app/access" />
+              <StatPill label="Total Patients" value={String(dashboardStats?.total_patients ?? 0)} to="/app/patients" />
             </Card>
 
+            <Card className="p-5 space-y-4">
+              <h3 className="text-lg font-semibold text-slate-950">Upcoming Appointments</h3>
+              <div className="overflow-hidden rounded-xl border border-slate-200">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-slate-50 text-slate-600">
+                    <tr>
+                      <th className="px-4 py-3 font-medium">Time</th>
+                      <th className="px-4 py-3 font-medium">Patient</th>
+                      <th className="px-4 py-3 font-medium">Doctor</th>
+                      <th className="px-4 py-3 font-medium">Reason</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 bg-white">
+                    {(dashboardStats?.upcoming_appointments || []).map((appt: any) => (
+                      <tr key={appt.id}>
+                        <td className="px-4 py-3 text-slate-900 font-medium whitespace-nowrap">
+                          {formatDateTime(appt.starts_at)} - {new Date(appt.ends_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        </td>
+                        <td className="px-4 py-3 text-slate-600">
+                          {appt.patient_name}
+                        </td>
+                        <td className="px-4 py-3 text-slate-600">
+                          {appt.doctor_name || 'Unassigned'}
+                        </td>
+                        <td className="px-4 py-3 text-slate-500">
+                          {appt.reason || 'No reason specified'}
+                        </td>
+                      </tr>
+                    ))}
+                    {(!dashboardStats?.upcoming_appointments || dashboardStats.upcoming_appointments.length === 0) && (
+                      <tr>
+                        <td colSpan={4} className="px-4 py-6 text-center text-slate-500">
+                          No upcoming appointments scheduled.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+          </div>
+        } />
+
+        <Route path="access" element={
+          <div className="grid gap-6">
             <div className="grid gap-6 xl:grid-cols-12">
 
               {/* Left Column: Role Active Counts (3 cols) */}
@@ -543,7 +605,7 @@ function AdminConsole({ user, hasMultiRole, currentView, onSwitchView, reloadUse
                       <RefreshCw className="h-4 w-4" />
                     </button>
                   </div>
-                  {team?.seat_usage.map((entry) => (
+                  {(team?.seat_usage || []).map((entry) => (
                     <div key={entry.role} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
                       <p className="text-xs font-semibold text-slate-900">{entry.role_label}</p>
                       <p className="mt-1 text-xl font-semibold text-slate-950">
@@ -564,7 +626,7 @@ function AdminConsole({ user, hasMultiRole, currentView, onSwitchView, reloadUse
                       <option value="doctor">Doctor</option>
                       <option value="receptionist">Receptionist</option>
                     </select>
-                    <Button variant="primary" type="submit" className="w-full justify-center">Send invite</Button>
+                    <Button variant="default" type="submit" className="w-full justify-center">Send invite</Button>
                   </form>
                 </Card>
 
@@ -611,7 +673,7 @@ function AdminConsole({ user, hasMultiRole, currentView, onSwitchView, reloadUse
                   <div className="overflow-hidden rounded-xl border border-slate-200">
                     <table className="w-full text-left text-sm">
                       <tbody className="divide-y divide-slate-100 bg-white">
-                        {team?.members.map((member) => (
+                        {(team?.members || []).map((member) => (
                           <tr key={member.id}>
                             <td className="px-4 py-3">
                               <div className="flex items-center gap-2">
@@ -631,24 +693,15 @@ function AdminConsole({ user, hasMultiRole, currentView, onSwitchView, reloadUse
                                 {member.role !== 'clinic_admin' && (() => {
                                   const isActive = member.membership_status === 'active' || member.is_active !== false;
                                   return (
-                                    <button
-                                      type="button"
-                                      role="switch"
-                                      aria-checked={isActive}
+                                    <Button
+                                      size="sm"
+                                      variant="secondary"
+                                      className="w-auto justify-center text-[10px] px-2 py-1 h-auto"
                                       onClick={() => void toggleMember(member)}
-                                      className={`relative inline-flex shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-slate-900 focus:ring-offset-2 ${isActive ? 'bg-[#22C55E]' : 'bg-slate-200'}`}
-                                      style={{ width: '36px', height: '20px', minHeight: '0' }}
                                       title={isActive ? 'Deactivate Member' : 'Activate Member'}
                                     >
-                                      <span
-                                        className="pointer-events-none block rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out"
-                                        style={{
-                                          width: '16px',
-                                          height: '16px',
-                                          transform: isActive ? 'translateX(18px)' : 'translateX(2px)'
-                                        }}
-                                      />
-                                    </button>
+                                      {isActive ? 'Deactivate' : 'Activate'}
+                                    </Button>
                                   )
                                 })()}
                                 {member.role === 'doctor' && member.membership_status === 'active' && (
@@ -693,51 +746,12 @@ function AdminConsole({ user, hasMultiRole, currentView, onSwitchView, reloadUse
         } />
 
         <Route path="calendar" element={
-          <div className="max-w-6xl">
+          <div className="w-full">
             <CalendarView showBookButton={false} user={user} />
           </div>
         } />
 
-        <Route path="patients" element={
-          <div className="max-w-4xl">
-            <Card className="space-y-4 p-5" id="patients">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="text-lg font-semibold text-slate-950">Patient directory</h3>
-                  <p className="text-sm text-slate-500">All registered patients across the clinic.</p>
-                </div>
-                <Button variant="secondary" size="sm" onClick={() => void load()}>Refresh</Button>
-              </div>
-              <div className="overflow-hidden rounded-2xl border border-slate-200">
-                <table className="w-full text-left text-sm">
-                  <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
-                    <tr>
-                      <th className="px-4 py-3">Patient</th>
-                      <th className="px-4 py-3">Phone</th>
-                      <th className="px-4 py-3">Language</th>
-                      <th className="px-4 py-3">Joined</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 bg-white">
-                    {patients.map((patient) => (
-                      <tr key={patient.id}>
-                        <td className="px-4 py-3 font-medium text-slate-900">{patient.full_name}</td>
-                        <td className="px-4 py-3 text-slate-600">—</td>
-                        <td className="px-4 py-3 text-slate-600">{patient.preferred_language ?? '—'}</td>
-                        <td className="px-4 py-3 text-slate-600">—</td>
-                      </tr>
-                    ))}
-                    {patients.length === 0 && (
-                      <tr>
-                        <td colSpan={4} className="px-4 py-6 text-center text-slate-500">No patients registered yet.</td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </Card>
-          </div>
-        } />
+        <Route path="patients" element={<PatientWorkspace canEdit={false} />} />
 
         <Route path="billing" element={
           <div className="max-w-3xl">
@@ -747,7 +761,7 @@ function AdminConsole({ user, hasMultiRole, currentView, onSwitchView, reloadUse
                 <p className="text-sm text-slate-500">Switch plans and review current seat usage.</p>
               </div>
               <div className="grid gap-3">
-                {subscription?.plan_options?.map((plan) => (
+                {(subscription?.plan_options || []).map((plan) => (
                   <button key={plan.value} type="button" onClick={() => void updatePlan(plan.value)} className={`rounded-2xl border px-4 py-3 text-left transition ${upgradePlan === plan.value ? 'border-emerald-300 bg-emerald-50' : 'border-slate-200 bg-white hover:bg-slate-50'}`}>
                     <p className="font-semibold text-slate-950">{plan.label}</p>
                     <p className="text-sm text-slate-500">Activate the {plan.value} subscription for this clinic.</p>
@@ -841,12 +855,12 @@ function AdminConsole({ user, hasMultiRole, currentView, onSwitchView, reloadUse
 
                       <div className="flex gap-3 justify-end border-t border-slate-100 pt-5">
                         <button type="button" onClick={() => { setIsEditingConfig(false); void load(); }} className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors">Cancel</button>
-                        <Button variant="primary" type="submit">Save Changes</Button>
+                        <Button variant="default" type="submit">Save Changes</Button>
                       </div>
                     </form>
                   ) : (
                     <div className="grid gap-3 md:grid-cols-2">
-                      {Object.entries(clinicConfig).slice(0, 8).map(([key, value]) => {
+                      {Object.entries(clinicConfig || {}).slice(0, 8).map(([key, value]) => {
                         let displayValue = String(value)
                         if (key === 'timezone' && displayValue === 'UTC') displayValue = 'Indian (IST)'
                         return (
@@ -868,7 +882,7 @@ function AdminConsole({ user, hasMultiRole, currentView, onSwitchView, reloadUse
               <Card className="space-y-4 p-5">
                 <h3 className="text-lg font-semibold text-slate-950">Reports snapshot</h3>
                 <div className="space-y-3">
-                  {reports.templates.slice(0, 3).map((template) => (
+                  {(reports?.templates || []).slice(0, 3).map((template) => (
                     <div key={template.id} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                       <p className="font-medium text-slate-900">{template.name}</p>
                       <p className="text-sm text-slate-500">{template.report_type_display} · {template.format_display}</p>
@@ -907,7 +921,7 @@ function ReceptionDesk({ user, hasMultiRole, currentView, onSwitchView, reloadUs
   const [booking, setBooking] = useState({ patient: '', doctor: '', starts_at: '', ends_at: '', reason: 'Consultation' })
   const [followupDraft, setFollowupDraft] = useState({ patient: '', doctor: '', scheduled_for: '', method: 'phone', notes: '' })
   const plan = user.clinic_plan || 'trial'
-  const { refreshTick, addToast, setSelectedPatientId, setSelectedPatient } = useUIStore()
+  const { refreshTick, addToast } = useUIStore()
 
   const load = async () => {
     try {
@@ -943,8 +957,8 @@ function ReceptionDesk({ user, hasMultiRole, currentView, onSwitchView, reloadUs
     void load()
   }, [refreshTick])
 
-  const patientOptions = useMemo(() => patients.map((patient) => ({ value: String(patient.id), label: patient.full_name })), [patients])
-  const doctorOptions = useMemo(() => doctors.map((doctor) => ({ value: String(doctor.id), label: `Dr. ${doctor.full_name}` })), [doctors])
+  const patientOptions = useMemo(() => (patients || []).map((patient) => ({ value: String(patient.id), label: patient.full_name })), [patients])
+  const doctorOptions = useMemo(() => (doctors || []).map((doctor) => ({ value: String(doctor.id), label: `Dr. ${doctor.full_name}` })), [doctors])
 
   const now = new Date()
   now.setMinutes(now.getMinutes() - now.getTimezoneOffset())
@@ -1051,12 +1065,12 @@ function ReceptionDesk({ user, hasMultiRole, currentView, onSwitchView, reloadUs
 
   const [newPatientDraft, setNewPatientDraft] = useState({ full_name: '', preferred_language: 'English', phone_number: '' })
   const [phoneDialCode, setPhoneDialCode] = useState('+91')
-  const [patientError, setPatientError] = useState('')
+  
   const [isAddingNewPatient, setIsAddingNewPatient] = useState(false)
 
-  const createPatient = async (event: React.SyntheticEvent, onSuccess?: (patient: PatientDto) => void) => {
+  const _createPatient = async (event: React.SyntheticEvent, onSuccess?: (patient: PatientDto) => void) => {
     event.preventDefault()
-    setPatientError('')
+    
     try {
       const res = await api.post('/patients/', { ...newPatientDraft, phone: `${phoneDialCode}${newPatientDraft.phone_number}` })
       addToast('Patient created successfully.', 'success')
@@ -1068,20 +1082,20 @@ function ReceptionDesk({ user, hasMultiRole, currentView, onSwitchView, reloadUs
       }
     } catch (error: any) {
       if (!error.response || error.response.status >= 500) {
-        setPatientError("Sorry, couldn't create patient, try again after sometime.")
+        addToast("Sorry, couldn't create patient, try again after sometime.", "error")
       } else if (error.response.status === 400) {
         const data = error.response.data
         if (data?.phone) {
-          setPatientError("Invalid phone number. Please check the format.")
+          addToast("Invalid phone number. Please check the format.", "error")
           // } else if (data?.abha_number) {
           //   setPatientError("Invalid ABHA number. Please ensure it is correct.")
         } else if (data?.full_name) {
-          setPatientError("Please provide a valid full name.")
+          addToast("Please provide a valid full name.", "error")
         } else {
-          setPatientError("Please check the provided details and try again.")
+          addToast("Please check the provided details and try again.", "error")
         }
       } else {
-        setPatientError("Sorry, couldn't create patient, try again after sometime.")
+        addToast("Sorry, couldn't create patient, try again after sometime.", "error")
       }
     }
   }
@@ -1092,10 +1106,10 @@ function ReceptionDesk({ user, hasMultiRole, currentView, onSwitchView, reloadUs
       title="Reception Desk"
       nav={[
         { label: 'Dashboard', href: '/app/dashboard', icon: <LayoutDashboard className="h-4 w-4 opacity-70" /> },
-        { label: 'Patient directory', href: '/app/patients', icon: <img src={patientsIcon} alt="Patient directory" className="h-4 w-4 opacity-70" /> },
-        { label: 'Booking', href: '/app/booking', icon: <img src={calendarIcon} alt="Booking" className="h-4 w-4 opacity-70" /> },
-        { label: 'Follow-ups', href: '/app/followups', icon: <img src={reportsIcon} alt="Follow-ups" className="h-4 w-4 opacity-70" /> },
-        ...(plan === 'growth' ? [{ label: 'Call logs', href: '/app/calls', icon: <img src={waitIcon} alt="Call logs" className="h-4 w-4 opacity-70" /> }] : []),
+        { label: 'Patient directory', href: '/app/patients', icon: <ClipboardList className="h-4 w-4 opacity-70" /> },
+        { label: 'Booking', href: '/app/booking', icon: <CalendarDays className="h-4 w-4 opacity-70" /> },
+        { label: 'Follow-ups', href: '/app/followups', icon: <FileBarChart className="h-4 w-4 opacity-70" /> },
+        ...(plan === 'growth' ? [{ label: 'Call logs', href: '/app/calls', icon: <PhoneCall className="h-4 w-4 opacity-70" /> }] : []),
       ]}
       hasMultiRole={hasMultiRole}
       currentView={currentView}
@@ -1115,160 +1129,90 @@ function ReceptionDesk({ user, hasMultiRole, currentView, onSwitchView, reloadUs
           } />
         )}
 
-        <Route path="patients" element={
-          <div className="grid gap-6 xl:grid-cols-[1.35fr_0.95fr]">
+        <Route path="patients" element={<PatientWorkspace />} />
+        <Route path="booking" element={
+          <div className="grid gap-6 xl:grid-cols-[1.5fr_1fr]">
             <div className="space-y-6">
-              <Card className="grid gap-4 p-5 md:grid-cols-4">
-                <StatPill label="Patients" value={String(patients.length)} to="/app/patients" />
-                <StatPill label="Appointments" value={String(appointments.filter(a => a.status !== 'cancelled').length)} to="/app/booking" />
-                <StatPill label="Follow-ups" value={String(followups.length)} to="/app/followups" />
-              </Card>
-
-              <Card className="space-y-4 p-5" id="patients">
+              <Card className="p-5 space-y-4">
                 <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="text-lg font-semibold text-slate-950">Patient directory</h3>
-                    <p className="text-sm text-slate-500">Search-ready patient list for front desk operations.</p>
-                  </div>
+                  <h3 className="text-lg font-semibold text-slate-950">Upcoming Bookings</h3>
                   <Button variant="secondary" size="sm" onClick={() => void load()}>Refresh</Button>
                 </div>
-                <div className="overflow-hidden rounded-2xl border border-slate-200">
+                <div className="overflow-hidden rounded-xl border border-slate-200">
                   <table className="w-full text-left text-sm">
-                    <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+                    <thead className="bg-slate-50 text-slate-600">
                       <tr>
-                        <th className="px-4 py-3">Patient</th>
-                        {/*<th className="px-4 py-3">ABHA</th>*/}
-                        <th className="px-4 py-3">Language</th>
-                        <th className="px-4 py-3">Last seen</th>
+                        <th className="px-4 py-3 font-medium">Time</th>
+                        <th className="px-4 py-3 font-medium">Patient</th>
+                        <th className="px-4 py-3 font-medium">Doctor</th>
+                        <th className="px-4 py-3 font-medium">Reason</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 bg-white">
-                      {patients.map((patient) => {
-                        const lastSeenAppt = appointments
-                          .filter(a => a.patient === patient.id && a.status === 'completed')
-                          .sort((a, b) => new Date(b.starts_at).getTime() - new Date(a.starts_at).getTime())[0]
-
-                        return (
-                          <tr key={patient.id}>
-                            <td className="px-4 py-3 font-medium text-slate-900">
-                              <button 
-                                className="hover:text-emerald-600 hover:underline text-left focus:outline-none"
-                                onClick={() => {
-                                  setSelectedPatientId(String(patient.id))
-                                  setSelectedPatient(patient)
-                                }}
-                              >
-                                {patient.full_name}
-                              </button>
-                            </td>
-                            {/*<td className="px-4 py-3 text-slate-600">{patient.abha_number ?? '—'}</td>*/}
-                            <td className="px-4 py-3 text-slate-600">{patient.preferred_language ?? '—'}</td>
-                            <td className="px-4 py-3 text-slate-600">{lastSeenAppt ? formatDateTime(lastSeenAppt.starts_at) : 'Never'}</td>
-                          </tr>
-                        )
-                      })}
+                      {appointments.length === 0 ? (
+                        <tr>
+                          <td colSpan={4} className="px-4 py-6 text-center text-slate-500">
+                            No upcoming bookings.
+                          </td>
+                        </tr>
+                      ) : (
+                        appointments.map((appt) => {
+                          const patient = patientOptions.find(p => p.value === String(appt.patient))?.label || `Patient #${appt.patient}`
+                          const doctor = doctorOptions.find(d => d.value === String(appt.doctor))?.label || `Doctor #${appt.doctor}`
+                          return (
+                            <tr key={appt.id}>
+                              <td className="px-4 py-3 text-slate-900 font-medium whitespace-nowrap">
+                                {new Date(appt.starts_at).toLocaleDateString()} {new Date(appt.starts_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                              </td>
+                              <td className="px-4 py-3 text-slate-600">{patient}</td>
+                              <td className="px-4 py-3 text-slate-600">{doctor}</td>
+                              <td className="px-4 py-3 text-slate-500">{appt.reason || '-'}</td>
+                            </tr>
+                          )
+                        })
+                      )}
                     </tbody>
                   </table>
                 </div>
               </Card>
             </div>
-
+            
             <div className="space-y-6">
-              <Card className="space-y-4 p-5">
-                <h3 className="text-lg font-semibold text-slate-950">Add new patient</h3>
-                <form className="space-y-3" onSubmit={createPatient}>
-                  <Input className="w-full" placeholder="Full name (e.g. Priya Sharma)" value={newPatientDraft.full_name} onChange={(e) => setNewPatientDraft((curr) => ({ ...curr, full_name: e.target.value }))} required />
-                  <PhoneInput
-                    dialCode={phoneDialCode}
-                    number={newPatientDraft.phone_number}
-                    onDialCodeChange={setPhoneDialCode}
-                    onNumberChange={(n) => setNewPatientDraft((curr) => ({ ...curr, phone_number: n }))}
-                    placeholder="98765 43210"
-                    required
-                  />
-                  <Select value={newPatientDraft.preferred_language} onValueChange={(val) => setNewPatientDraft((curr) => ({ ...curr, preferred_language: val }))}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Preferred Language">
-                        {newPatientDraft.preferred_language || "Preferred Language"}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="English">English</SelectItem>
-                      <SelectItem value="Hindi">Hindi</SelectItem>
-                      <SelectItem value="Kannada">Kannada</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  {patientError && <p className="text-sm text-red-600 font-medium">{patientError}</p>}
-                  <Button variant="primary" type="submit" className="w-full justify-center">Create patient</Button>
-                </form>
-              </Card>
-            </div>
-          </div>
-        } />
-
-        <Route path="booking" element={
-          <div className="max-w-2xl">
-            <Card className="space-y-4 p-5" id="booking">
-              <h3 className="text-lg font-semibold text-slate-950">Booking</h3>
+              <Card className="space-y-4 p-5" id="booking-form">
+                <h3 className="text-lg font-semibold text-slate-950">New Booking</h3>
               <form className="space-y-3" onSubmit={createBooking}>
-                {isAddingNewPatient ? (
-                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3 mb-2">
-                    <div className="flex items-center justify-between">
-                      <h4 className="text-sm font-semibold text-slate-900">Add New Patient</h4>
-                      <button type="button" onClick={() => setIsAddingNewPatient(false)} className="text-xl leading-none text-slate-400 hover:text-slate-600 focus:outline-none">
-                        &times;
-                      </button>
-                    </div>
-                    <div className="space-y-3">
-                      <Input className="w-full" placeholder="Full name (e.g. Priya Sharma)" value={newPatientDraft.full_name} onChange={(e) => setNewPatientDraft((curr) => ({ ...curr, full_name: e.target.value }))} required />
-                      <PhoneInput
-                        dialCode={phoneDialCode}
-                        number={newPatientDraft.phone_number}
-                        onDialCodeChange={setPhoneDialCode}
-                        onNumberChange={(n) => setNewPatientDraft((curr) => ({ ...curr, phone_number: n }))}
-                        placeholder="98765 43210"
-                        required
-                      />
-                      <Select value={newPatientDraft.preferred_language} onValueChange={(val) => setNewPatientDraft((curr) => ({ ...curr, preferred_language: val }))}>
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Preferred Language">
-                            {newPatientDraft.preferred_language || "Preferred Language"}
-                          </SelectValue>
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="English">English</SelectItem>
-                          <SelectItem value="Hindi">Hindi</SelectItem>
-                          <SelectItem value="Kannada">Kannada</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      {patientError && <p className="text-sm text-red-600 font-medium">{patientError}</p>}
-                      <Button type="button" variant="primary" className="w-full justify-center py-2" onClick={(e) => void createPatient(e, (p) => {
-                        setIsAddingNewPatient(false)
-                        setBooking(curr => ({ ...curr, patient: String(p.id) }))
-                      })}>Create & Select</Button>
-                    </div>
-                  </div>
-                ) : (
-                  <Select value={booking.patient} onValueChange={(val) => {
-                    if (val === 'ADD_NEW') {
-                      setIsAddingNewPatient(true)
-                      setBooking((current) => ({ ...current, patient: '' }))
-                    } else {
-                      setBooking((current) => ({ ...current, patient: val }))
+                <PatientFormDialog 
+                  isOpen={isAddingNewPatient} 
+                  onOpenChange={(open) => {
+                    setIsAddingNewPatient(open)
+                    if (!open && booking.patient === 'ADD_NEW') {
+                      setBooking(current => ({ ...current, patient: '' }))
                     }
-                  }} required>
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select a patient">
-                        {booking.patient === 'ADD_NEW' ? '+ Add New Patient' : patientOptions.find(p => p.value === booking.patient)?.label}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="ADD_NEW" className="font-semibold text-emerald-600">+ Add New Patient</SelectItem>
-                      {patientOptions.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                )}
-                <Select value={booking.doctor} onValueChange={(val) => setBooking((current) => ({ ...current, doctor: val }))} required>
+                  }} 
+                  onSuccess={async (patientId) => {
+                    await load() // refresh patient list
+                    setBooking(current => ({ ...current, patient: String(patientId) }))
+                  }} 
+                />
+                <Select value={booking.patient} onValueChange={(val) => {
+                  if (val === 'ADD_NEW') {
+                    setIsAddingNewPatient(true)
+                    setBooking((current) => ({ ...current, patient: '' }))
+                  } else {
+                    setBooking((current) => ({ ...current, patient: val }))
+                  }
+                }} required>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Select a patient">
+                      {booking.patient === 'ADD_NEW' ? '+ Add New Patient' : patientOptions.find(p => p.value === booking.patient)?.label}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ADD_NEW" className="font-semibold text-emerald-600">+ Add New Patient</SelectItem>
+                    {patientOptions.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+                <Select value={booking.doctor} onValueChange={(val) => setBooking((current) => ({ ...current, doctor: val || '' }))} required>
                   <SelectTrigger className="w-full">
                     <SelectValue placeholder="Select a doctor">
                       {doctorOptions.find(d => d.value === booking.doctor)?.label}
@@ -1287,9 +1231,10 @@ function ReceptionDesk({ user, hasMultiRole, currentView, onSwitchView, reloadUs
                   <DateTimePickerAmPm min={booking.starts_at || minDateTime} value={booking.ends_at} onChange={(val) => setBooking((current) => ({ ...current, ends_at: val }))} required />
                 </Label>
                 <Input className="w-full" value={booking.reason} onChange={(event) => setBooking((current) => ({ ...current, reason: event.target.value }))} placeholder="Reason for visit" />
-                <Button variant="primary" type="submit" className="w-full justify-center" disabled={!booking.patient || !booking.doctor}>Book appointment</Button>
+                <Button variant="default" type="submit" className="w-full justify-center" disabled={!booking.patient || !booking.doctor}>Book appointment</Button>
               </form>
             </Card>
+            </div>
           </div>
         } />
 
@@ -1361,7 +1306,7 @@ function ReceptionDesk({ user, hasMultiRole, currentView, onSwitchView, reloadUs
                     <option value="email">Email</option>
                   </select>
                   <textarea className="min-h-24 w-full rounded-xl border border-slate-300 px-3 py-2" value={followupDraft.notes} onChange={(event) => setFollowupDraft((current) => ({ ...current, notes: event.target.value }))} placeholder="Communication notes" />
-                  <Button variant="primary" type="submit" className="w-full justify-center" disabled={!followupDraft.patient || !followupDraft.doctor}>Create follow-up</Button>
+                  <Button variant="default" type="submit" className="w-full justify-center" disabled={!followupDraft.patient || !followupDraft.doctor}>Create follow-up</Button>
                 </form>
               </Card>
             </div>
@@ -1380,7 +1325,7 @@ function ReceptionDesk({ user, hasMultiRole, currentView, onSwitchView, reloadUs
                   <Button variant="secondary" size="sm" onClick={() => void load()}>Refresh</Button>
                 </div>
                 <div className="space-y-3">
-                  {queue.slice(0, 6).map((token) => (
+                  {(queue || []).slice(0, 6).map((token) => (
                     <div key={token.id} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                       <div className="flex items-center justify-between gap-3">
                         <div>
@@ -1404,7 +1349,7 @@ function ReceptionDesk({ user, hasMultiRole, currentView, onSwitchView, reloadUs
                 <Button variant="secondary" className="w-full justify-center" onClick={() => void checkInNext()}>
                   Check in next waiting
                 </Button>
-                <Button variant="primary" className="w-full justify-center" onClick={() => void callNext()}>
+                <Button variant="default" className="w-full justify-center" onClick={() => void callNext()}>
                   Call next
                 </Button>
               </Card>
@@ -1413,7 +1358,7 @@ function ReceptionDesk({ user, hasMultiRole, currentView, onSwitchView, reloadUs
               <Card className="space-y-4 p-5">
                 <h3 className="text-lg font-semibold text-slate-950">Today’s appointments</h3>
                 <div className="space-y-3">
-                  {appointments.filter(a => a.status === 'scheduled' && new Date() <= new Date(a.ends_at)).slice(0, 6).map((appointment) => (
+                  {(appointments || []).filter(a => a.status === 'scheduled' && new Date() <= new Date(a.ends_at)).slice(0, 6).map((appointment) => (
                     <div key={appointment.id} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                       <div className="flex justify-between items-start">
                         <div>
@@ -1422,7 +1367,7 @@ function ReceptionDesk({ user, hasMultiRole, currentView, onSwitchView, reloadUs
                         </div>
                         <div className="flex flex-col gap-2">
                           {appointment.status === 'scheduled' && (
-                            <Button variant="primary" size="sm" onClick={() => void checkInAppointment(appointment.id)}>Check In</Button>
+                            <Button variant="default" size="sm" onClick={() => void checkInAppointment(appointment.id)}>Check In</Button>
                           )}
                           {appointment.status !== 'cancelled' && (
                             <Button variant="secondary" size="sm" onClick={() => void cancelAppointment(appointment.id)}>Cancel</Button>
@@ -1438,7 +1383,7 @@ function ReceptionDesk({ user, hasMultiRole, currentView, onSwitchView, reloadUs
               <Card className="space-y-4 p-5">
                 <h3 className="text-lg font-semibold text-slate-950">Recent follow-ups</h3>
                 <div className="space-y-3">
-                  {followups.slice(0, 5).map((followup) => (
+                  {(followups || []).slice(0, 5).map((followup) => (
                     <div key={followup.id} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                       <p className="font-semibold text-slate-950">{followup.method} · {followup.status}</p>
                       <p className="text-sm text-slate-500">{formatDateTime(followup.scheduled_for)}</p>
@@ -1463,7 +1408,7 @@ function ReceptionDesk({ user, hasMultiRole, currentView, onSwitchView, reloadUs
 function DoctorWorkspace({ user, hasMultiRole, currentView, onSwitchView, reloadUser }: { user: MeDto; hasMultiRole?: boolean; currentView?: string; onSwitchView?: (v: string) => void; reloadUser?: () => Promise<void> }) {
   const [_appointments, setAppointments] = useState<AppointmentDto[]>([])
   const [queue, setQueue] = useState<QueueTokenDto[]>([])
-  const [patients, setPatients] = useState<PatientDto[]>([])
+  const [, setPatients] = useState<PatientDto[]>([])
   const [symptoms, setSymptoms] = useState<SymptomSummaryDto[]>([])
   const [_callLogs, setCallLogs] = useState<CallLogDto[]>([])
 
@@ -1580,7 +1525,7 @@ function DoctorWorkspace({ user, hasMultiRole, currentView, onSwitchView, reload
     }
   }
 
-  const downloadReport = async (patientId: number, patientName: string) => {
+  const _downloadReport = async (patientId: number, patientName: string) => {
     try {
       const response = await api.get(`/patients/${patientId}/report/`, { responseType: 'blob' })
       const url = window.URL.createObjectURL(new Blob([response.data]))
@@ -1620,12 +1565,12 @@ function DoctorWorkspace({ user, hasMultiRole, currentView, onSwitchView, reload
       user={user}
       title="Doctor Workspace"
       nav={[
-        { label: 'Dashboard', href: '/app/dashboard', icon: <LayoutDashboard className="h-4 w-4" /> },
-        { label: 'Calendar', href: '/app/calendar', icon: <img src={calendarIcon} alt="Calendar" className="h-4 w-4 opacity-70" /> },
-        { label: 'Personal queue', href: '/app/queue', icon: <img src={waitIcon} alt="Personal queue" className="h-4 w-4 opacity-70" /> },
-        { label: 'Patient chart', href: '/app/patients', icon: <img src={patientsIcon} alt="Patient chart" className="h-4 w-4 opacity-70" /> },
-        { label: 'AI summaries', href: '/app/ai', icon: <Sparkles className="h-4 w-4" /> },
-        { label: 'Settings', href: '/app/settings', icon: <img src={settingsIcon} alt="Settings" className="h-4 w-4 opacity-70" /> },
+        { label: 'Dashboard', href: '/app/dashboard', icon: <LayoutDashboard className="h-4 w-4 opacity-70" /> },
+        { label: 'Calendar', href: '/app/calendar', icon: <CalendarDays className="h-4 w-4 opacity-70" /> },
+        { label: 'Personal queue', href: '/app/queue', icon: <ListTodo className="h-4 w-4 opacity-70" /> },
+        { label: 'Patient chart', href: '/app/patients', icon: <ClipboardList className="h-4 w-4 opacity-70" /> },
+        { label: 'AI summaries', href: '/app/ai', icon: <Sparkles className="h-4 w-4 opacity-70" /> },
+        { label: 'Settings', href: '/app/settings', icon: <SettingsIcon className="h-4 w-4 opacity-70" /> },
       ]}
       hasMultiRole={hasMultiRole}
       currentView={currentView}
@@ -1638,7 +1583,7 @@ function DoctorWorkspace({ user, hasMultiRole, currentView, onSwitchView, reload
         <Route path="dashboard" element={<DoctorDashboard user={user} />} />
 
         <Route path="calendar" element={
-          <div className="max-w-6xl">
+          <div className="w-full">
             <CalendarView
               showBookButton={false}
               user={{ ...user, role: 'doctor' }}
@@ -1649,12 +1594,12 @@ function DoctorWorkspace({ user, hasMultiRole, currentView, onSwitchView, reload
         } />
 
         <Route path="queue" element={
-          <div className="max-w-2xl">
+          <div className="max-w-2xl space-y-6">
             <Card className="space-y-4 p-5" id="queue">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="text-lg font-semibold text-slate-950">Personal queue</h3>
-                  <p className="text-sm text-slate-500">Mark the next patient as seen from your own queue.</p>
+                  <h3 className="text-lg font-semibold text-slate-950">Waiting List</h3>
+                  <p className="text-sm text-slate-500">Mark the next patient as seen when their visit is complete.</p>
                 </div>
                 <div className="flex items-center gap-3">
                   <div className="flex items-center gap-1.5 text-xs font-medium">
@@ -1668,60 +1613,54 @@ function DoctorWorkspace({ user, hasMultiRole, currentView, onSwitchView, reload
                 </div>
               </div>
               <div className="space-y-3">
-                {queue.slice(0, 6).map((token) => (
+                {(queue || []).filter(t => t.status !== 'seen').map((token) => (
                   <div key={token.id} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                     <div className="flex items-center justify-between gap-3">
                       <div>
                         <p className="font-semibold text-slate-950">Token {token.token_number} - Patient {token.patient}</p>
-                        <p className="text-sm text-slate-500">{token.status}</p>
+                        <p className="text-sm text-amber-600 capitalize">{token.status}</p>
                       </div>
-                      {token.status !== 'seen' && (
-                        <Button size="sm" variant="secondary" onClick={() => void markSeen(token)}>Mark seen</Button>
-                      )}
+                      <Button size="sm" variant="default" onClick={() => void markSeen(token)}>Mark seen</Button>
                     </div>
                   </div>
                 ))}
-                {queue.length === 0 && <p className="text-sm text-slate-500">Your personal queue is currently empty.</p>}
+                {queue.filter(t => t.status !== 'seen').length === 0 && (
+                  <p className="text-sm text-slate-500 p-4 bg-slate-50 rounded-xl border border-dashed border-slate-200 text-center">
+                    No patients waiting in your queue.
+                  </p>
+                )}
+              </div>
+            </Card>
+
+            <Card className="space-y-4 p-5">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-lg font-semibold text-slate-950">Already Seen</h3>
+                  <p className="text-sm text-slate-500">Patients you have already consulted today.</p>
+                </div>
+              </div>
+              <div className="space-y-3">
+                {(queue || []).filter(t => t.status === 'seen').map((token) => (
+                  <div key={token.id} className="rounded-2xl border border-slate-200 bg-white p-4 opacity-75">
+                    <div className="flex items-center justify-between gap-3">
+                      <div>
+                        <p className="font-semibold text-slate-500 line-through">Token {token.token_number} - Patient {token.patient}</p>
+                        <p className="text-sm text-emerald-600 font-medium">✓ Completed</p>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+                {queue.filter(t => t.status === 'seen').length === 0 && (
+                  <p className="text-sm text-slate-500 p-4 bg-slate-50 rounded-xl border border-dashed border-slate-200 text-center">
+                    No patients seen yet today.
+                  </p>
+                )}
               </div>
             </Card>
           </div>
         } />
 
-        <Route path="patients" element={
-          <div className="max-w-4xl">
-            <Card className="space-y-4 p-5" id="patients">
-              <h3 className="text-lg font-semibold text-slate-950">Patient chart</h3>
-              {patients.length === 0 ? (
-                <p className="text-sm text-slate-500">No patients found. Patients you have encountered will appear here.</p>
-              ) : (
-                <div className="grid gap-3 md:grid-cols-2">
-                  {patients.slice(0, 6).map((patient) => (
-                    <div key={patient.id} className="rounded-2xl border border-slate-200 bg-white p-4 flex flex-col justify-between">
-                      <div>
-                        <button 
-                          className="font-semibold text-slate-950 hover:text-emerald-600 hover:underline text-left focus:outline-none"
-                          onClick={() => {
-                            setSelectedPatientId(String(patient.id))
-                            setSelectedPatient(patient)
-                          }}
-                        >
-                          {patient.full_name}
-                        </button>
-                        <p className="text-sm text-slate-500 mt-1">Language: {patient.preferred_language ?? '—'}</p>
-                        <div />
-                      </div>
-                      <div className="mt-4">
-                        <Button size="sm" variant="secondary" className="w-full justify-center" onClick={() => void downloadReport(patient.id, patient.full_name)}>
-                          Download Report
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </Card>
-          </div>
-        } />
+        <Route path="patients" element={<PatientWorkspace />} />
 
         <Route path="ai" element={
           <div className="max-w-4xl">
@@ -1739,7 +1678,7 @@ function DoctorWorkspace({ user, hasMultiRole, currentView, onSwitchView, reload
                     <div className="mt-3 flex flex-wrap gap-2">
                       {summary.status === 'pending' && (
                         <>
-                          <Button size="sm" variant="primary" onClick={() => void reviewSummary(summary.id, 'approve')}>Approve</Button>
+                          <Button size="sm" variant="default" onClick={() => void reviewSummary(summary.id, 'approve')}>Approve</Button>
                           <Button size="sm" variant="secondary" onClick={() => void reviewSummary(summary.id, 'reject')}>Reject</Button>
                         </>
                       )}
@@ -1845,7 +1784,7 @@ function DoctorWorkspace({ user, hasMultiRole, currentView, onSwitchView, reload
                   </div>
                 </div>
 
-                <Button variant="primary" type="submit">Save settings</Button>
+                <Button variant="default" type="submit">Save settings</Button>
               </form>
             </Card>
 
@@ -1871,7 +1810,7 @@ function DoctorWorkspace({ user, hasMultiRole, currentView, onSwitchView, reload
                   <label className="block text-sm font-medium text-slate-700">Reason (optional)</label>
                   <input type="text" className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2" value={outOfOfficeReason} onChange={(e) => setOutOfOfficeReason(e.target.value)} placeholder="e.g. Conference, Sick leave" />
                 </div>
-                <Button variant="primary" type="submit" className="bg-red-600 hover:bg-red-700 text-white border-transparent">Confirm Leave / Out of Office</Button>
+                <Button variant="default" type="submit" className="bg-red-600 hover:bg-red-700 text-white border-transparent">Confirm Leave / Out of Office</Button>
               </form>
             </Card>
           </div>

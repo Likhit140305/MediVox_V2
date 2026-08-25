@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { useUIStore } from '../store/uistore'
 import { playnotificationsound } from '../components/sounds/soundsmanager'
+import { api } from '../lib/api'
 
-const WS_URL = 'ws://localhost:8001/ws/events/'
-
+const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+const WS_URL = `${wsProtocol}//${window.location.host}/ws/events/`
 type EventPayload = {
   type: string
   data: any
@@ -17,15 +18,22 @@ export function useRealtimeEvents(onEvent?: (event: EventPayload) => void) {
 
   useEffect(() => {
     let active = true
-    const token = localStorage.getItem('access_token') // Adjust based on how auth is handled
-
-    const connect = () => {
+    const connect = async () => {
       if (!active) return
 
-      // We pass the token as a query param so the backend middleware can pick it up
-      // In JWTAuthMiddleware, it usually expects a query parameter or header
-      // If we use httpOnly cookies, this isn't strictly necessary.
-      // Assuming cookie-based or query-param based. Let's pass it in query if available.
+      let token = null
+      try {
+        const res = await api.get('/auth/ws-ticket/')
+        token = res.data.ticket
+      } catch (err) {
+        console.error("Failed to get WS ticket", err)
+        // Retry after delay
+        if (active) {
+          reconnectTimeoutRef.current = setTimeout(() => connect(), 3000)
+        }
+        return
+      }
+
       const url = token ? `${WS_URL}?token=${token}` : WS_URL
       
       const ws = new WebSocket(url)

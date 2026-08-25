@@ -1,5 +1,5 @@
 import { useUIStore } from '../store/uistore'
-import { Button } from './ui/Button'
+import { Button } from "./ui/Button"; import { Card } from "./ui/Card";
 import { useEffect, useState } from 'react'
 import { api } from '../lib/api'
 import {
@@ -7,8 +7,7 @@ import {
   SheetContent,
   SheetHeader,
   SheetTitle,
-  SheetDescription,
-  SheetFooter
+  SheetDescription
 } from './shadcn/sheet'
 
 export default function PatientDrawer() {
@@ -78,7 +77,7 @@ export default function PatientDrawer() {
         <div className="flex-1 px-6 pb-6">
 
         <div className="flex flex-wrap gap-2 py-4">
-          <Button variant="primary">Book appointment</Button>
+          <Button variant="default">Book appointment</Button>
           <Button>Initiate AI call</Button>
           <Button>Edit</Button>
         </div>
@@ -106,7 +105,7 @@ export default function PatientDrawer() {
               onChange={(e) => setNotes(e.target.value)}
             />
             <div className="mt-2 flex justify-end">
-              <Button size="sm" variant="primary" onClick={saveNotes} disabled={isSaving}>
+              <Button size="sm" variant="default" onClick={saveNotes} disabled={isSaving}>
                 {isSaving ? 'Saving...' : 'Save Notes'}
               </Button>
             </div>
@@ -199,3 +198,4 @@ function calculateAge(dateString: string): number {
   }
   return age
 }
+

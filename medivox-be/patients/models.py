@@ -5,11 +5,16 @@ from common.models import ClinicScopedModel
 
 class Patient(ClinicScopedModel):
     class Gender(models.TextChoices): MALE="male", "Male"; FEMALE="female", "Female"; OTHER="other", "Other"; UNSPECIFIED="unspecified", "Unspecified"
+    class BloodGroup(models.TextChoices): A_POS="A+", "A+"; A_NEG="A-", "A-"; B_POS="B+", "B+"; B_NEG="B-", "B-"; O_POS="O+", "O+"; O_NEG="O-", "O-"; AB_POS="AB+", "AB+"; AB_NEG="AB-", "AB-"; UNKNOWN="unknown", "Unknown"
+    
     full_name = models.CharField(max_length=255)
     date_of_birth = models.DateField(null=True, blank=True)
     gender = models.CharField(max_length=16, choices=Gender.choices, default=Gender.UNSPECIFIED)
+    blood_group = models.CharField(max_length=8, choices=BloodGroup.choices, default=BloodGroup.UNKNOWN)
     phone = models.CharField(max_length=32, db_index=True)
     email = models.EmailField(blank=True)
+    emergency_contact_name = models.CharField(max_length=255, blank=True)
+    emergency_contact_phone = models.CharField(max_length=32, blank=True)
     preferred_language = models.CharField(max_length=32, default="en")
     abha_number = models.CharField(max_length=32, blank=True)
     notes = models.TextField(blank=True)

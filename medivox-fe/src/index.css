@@ -46,7 +46,7 @@
   --card-foreground: var(--slate-900);
   --popover: #ffffff;
   --popover-foreground: var(--slate-900);
-  --primary: #059669;
+  --primary: var(--slate-900);
   --primary-foreground: #ffffff;
   --secondary: var(--slate-100);
   --secondary-foreground: var(--slate-900);
@@ -58,7 +58,7 @@
   --destructive-foreground: #ffffff;
   --border: var(--slate-200);
   --input: #cbd5e1;
-  --ring: #059669;
+  --ring: var(--slate-900);
   --radius: 0.75rem;
 }
 

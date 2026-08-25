@@ -12,7 +12,7 @@ class StandardResultsSetPagination(PageNumberPagination):
     max_page_size = 100
 
 from common.api import ClinicScopedModelViewSet
-from accounts.permissions import IsDoctorOnly
+from accounts.permissions import IsDoctorOnly, AuthenticatedAndVerified
 from .models import (
     ClinicalEncounter, SymptomSummary, ClinicalNote,
     PatientHealthRecord, ClinicalAttachment
@@ -220,7 +220,7 @@ class PatientHealthRecordViewSet(ClinicScopedModelViewSet):
         "patient", "recorded_by"
     )
     serializer_class = PatientHealthRecordSerializer
-    permission_classes = [IsDoctorOnly]
+    permission_classes = [AuthenticatedAndVerified]
     filterset_class = PatientHealthRecordFilter
     search_fields = ["patient__first_name", "patient__last_name", "name", "details"]
     ordering_fields = ["recorded_at", "category"]
@@ -241,6 +241,9 @@ class PatientHealthRecordViewSet(ClinicScopedModelViewSet):
             return queryset.filter(patient_id__in=patient_ids)
         return queryset
 
+    def perform_create(self, serializer):
+        serializer.save(recorded_by=self.request.user)
+
 
 class ClinicalAttachmentFilter(django_filters.FilterSet):
     encounter = django_filters.NumberFilter(field_name="encounter_id")
@@ -256,7 +259,7 @@ class ClinicalAttachmentViewSet(ClinicScopedModelViewSet):
         "encounter__patient", "encounter__doctor", "patient", "uploaded_by"
     )
     serializer_class = ClinicalAttachmentSerializer
-    permission_classes = [IsDoctorOnly]
+    permission_classes = [AuthenticatedAndVerified]
     filterset_class = ClinicalAttachmentFilter
     search_fields = ["filename", "encounter__patient__full_name"]
     ordering_fields = ["uploaded_at"]
@@ -284,3 +287,6 @@ class ClinicalAttachmentViewSet(ClinicScopedModelViewSet):
                 models.Q(patient_id__in=patient_ids)
             )
         return queryset
+
+    def perform_create(self, serializer):
+        serializer.save(uploaded_by=self.request.user)

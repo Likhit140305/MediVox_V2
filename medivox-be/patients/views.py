@@ -14,7 +14,30 @@ class PatientFilter(django_filters.FilterSet):
     is_active = django_filters.BooleanFilter(field_name="is_active")
     date_of_birth_after = django_filters.DateFilter(field_name="date_of_birth", lookup_expr="gte")
     date_of_birth_before = django_filters.DateFilter(field_name="date_of_birth", lookup_expr="lte")
+    created_at_after = django_filters.DateTimeFilter(field_name="created_at", lookup_expr="gte")
+    created_at_before = django_filters.DateTimeFilter(field_name="created_at", lookup_expr="lte")
     preferred_language = django_filters.CharFilter(field_name="preferred_language", lookup_expr="exact")
+    disease = django_filters.CharFilter(method='filter_by_disease')
+    last_visit_after = django_filters.DateFilter(method='filter_by_last_visit_after')
+    last_visit_before = django_filters.DateFilter(method='filter_by_last_visit_before')
+
+    def filter_by_disease(self, queryset, name, value):
+        return queryset.filter(
+            health_records__category='condition',
+            health_records__name__icontains=value
+        ).distinct()
+
+    def filter_by_last_visit_after(self, queryset, name, value):
+        return queryset.filter(
+            clinicalencounter__encounter_date__gte=value,
+            clinicalencounter__status='completed'
+        ).distinct()
+
+    def filter_by_last_visit_before(self, queryset, name, value):
+        return queryset.filter(
+            clinicalencounter__encounter_date__lte=value,
+            clinicalencounter__status='completed'
+        ).distinct()
 
     class Meta:
         model = Patient
