@@ -19,7 +19,17 @@ class Clinic(TrackedModel):
 		PAST_DUE = "past_due", "Past Due"
 		CANCELED = "canceled", "Canceled"
 
+	class ClinicType(models.TextChoices):
+		SINGLE_DOCTOR = "single_doctor", "Single Doctor"
+		MULTI_DOCTOR = "multi_doctor", "Multi Doctor"
+
 	name = models.CharField(max_length=255, unique=True)
+	address = models.TextField(blank=True)
+	clinic_type = models.CharField(
+		max_length=32, 
+		choices=ClinicType.choices, 
+		default=ClinicType.MULTI_DOCTOR
+	)
 	subscription_status = models.CharField(
 		max_length=32,
 		choices=SubscriptionStatus.choices,

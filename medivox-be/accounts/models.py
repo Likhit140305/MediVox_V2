@@ -58,10 +58,22 @@ class User(TrackedModel, AbstractBaseUser, PermissionsMixin):
 		SUSPENDED = "suspended", "Suspended"
 		ARCHIVED = "archived", "Archived"
 
+	class GenderChoices(models.TextChoices):
+		MALE = "male", "Male"
+		FEMALE = "female", "Female"
+		OTHER = "other", "Other"
+		UNSPECIFIED = "unspecified", "Unspecified"
+
 	clinic = models.ForeignKey("clinics.Clinic", null=True, blank=True, on_delete=models.CASCADE)
 	email = models.EmailField(unique=True)
 	full_name = models.CharField(max_length=255)
 	role = models.CharField(max_length=32, choices=Role.choices)
+	age = models.PositiveSmallIntegerField(null=True, blank=True)
+	gender = models.CharField(
+		max_length=32, 
+		choices=GenderChoices.choices, 
+		default=GenderChoices.UNSPECIFIED
+	)
 	membership_status = models.CharField(
 		max_length=32,
 		choices=MembershipStatus.choices,

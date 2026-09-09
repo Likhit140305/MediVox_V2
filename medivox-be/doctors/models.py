@@ -18,6 +18,7 @@ class Doctor(ClinicScopedModel):
         related_name="doctor_profile",
     )
     full_name = models.CharField(max_length=255)
+    degree = models.CharField(max_length=120, blank=True)
     specialty = models.CharField(max_length=120, default="General Practice")
     consultation_minutes = models.PositiveSmallIntegerField(default=15)
     max_patients_per_day = models.PositiveSmallIntegerField(null=True, blank=True)

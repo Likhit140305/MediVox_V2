@@ -11,6 +11,8 @@ class ClinicSerializer(serializers.ModelSerializer):
         fields = (
             "id",
             "name",
+            "address",
+            "clinic_type",
             "subscription_status",
             "trial_ends_at",
             "created_at",

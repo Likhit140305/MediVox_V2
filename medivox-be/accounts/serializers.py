@@ -76,7 +76,7 @@ class InviteAcceptSerializer(serializers.Serializer):
 class UserUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ("full_name",)
+        fields = ("full_name", "age", "gender")
 
 
 class UserMeSerializer(serializers.ModelSerializer):
@@ -86,7 +86,7 @@ class UserMeSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ("id", "email", "full_name", "role", "membership_status", "is_clinic_admin", "is_doctor", "is_active", "is_verified", "clinic", "clinic_name", "doctor_profile_id", "clinic_plan")
+        fields = ("id", "email", "full_name", "role", "membership_status", "is_clinic_admin", "is_doctor", "is_active", "is_verified", "clinic", "clinic_name", "doctor_profile_id", "clinic_plan", "age", "gender")
 
     def get_clinic_plan(self, obj):
         if obj.clinic_id:
