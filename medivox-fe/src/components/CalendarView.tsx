@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { Calendar, dateFnsLocalizer, type View, Views, type Event } from 'react-big-calendar'
 import withDragAndDrop from 'react-big-calendar/lib/addons/dragAndDrop'
 import { format, parse, startOfWeek, getDay } from 'date-fns'
@@ -65,13 +65,13 @@ const localizer = dateFnsLocalizer({
 const DnDCalendar = (withDragAndDrop as any).default ? (withDragAndDrop as any).default(Calendar) : withDragAndDrop(Calendar)
 
 const statusColorMap: Record<string, string> = {
-  scheduled: 'bg-indigo-50 text-indigo-700 border-transparent border-l-[4px] !border-l-indigo-500',
-  checked_in: 'bg-emerald-50 text-emerald-700 border-transparent border-l-[4px] !border-l-emerald-500',
-  in_progress: 'bg-amber-50 text-amber-700 border-transparent border-l-[4px] !border-l-amber-500',
-  completed: 'bg-emerald-50 text-emerald-700 border-transparent border-l-[4px] !border-l-emerald-500',
-  no_show: 'bg-rose-50 text-rose-700 border-transparent border-l-[4px] !border-l-rose-500',
-  cancelled: 'bg-slate-50 text-slate-700 border-transparent border-l-[4px] !border-l-slate-500',
-  needs_reschedule: 'bg-red-50 text-red-700 border-transparent border-l-[4px] !border-l-red-500 border-dashed'
+  scheduled: '!bg-indigo-50 text-indigo-700 border-transparent border-l-[4px] !border-l-indigo-500',
+  checked_in: '!bg-emerald-50 text-emerald-700 border-transparent border-l-[4px] !border-l-emerald-500',
+  in_progress: '!bg-amber-50 text-amber-700 border-transparent border-l-[4px] !border-l-amber-500',
+  completed: '!bg-emerald-50 text-emerald-700 border-transparent border-l-[4px] !border-l-emerald-500',
+  no_show: '!bg-rose-50 text-rose-700 border-transparent border-l-[4px] !border-l-rose-500',
+  cancelled: '!bg-slate-50 text-slate-700 border-transparent border-l-[4px] !border-l-slate-500',
+  needs_reschedule: '!bg-red-50 text-red-700 border-transparent border-l-[4px] !border-l-red-500 border-dashed'
 }
 
 type CalendarEvent = Event & {
@@ -204,6 +204,8 @@ export function CalendarView({
   defaultView = Views.AGENDA,
   heightClass = "h-[700px]",
   hideHeader = false,
+  hideSidebar = false,
+  hideMiniCalendar = false,
   customTitle,
   customSubtitle
 }: {
@@ -214,6 +216,8 @@ export function CalendarView({
   defaultView?: View,
   heightClass?: string,
   hideHeader?: boolean,
+  hideSidebar?: boolean,
+  hideMiniCalendar?: boolean,
   customTitle?: React.ReactNode,
   customSubtitle?: React.ReactNode
 }) {
@@ -287,6 +291,11 @@ export function CalendarView({
   const [suggestedShifts, setSuggestedShifts] = useState<any[] | null>(null)
   const [submittingWalkin, setSubmittingWalkin] = useState(false)
 
+  const [showEditModal, setShowEditModal] = useState(false)
+  const [editEvent, setEditEvent] = useState<CalendarEvent | null>(null)
+  const [editForm, setEditForm] = useState({ status: 'scheduled' })
+  const [submittingEdit, setSubmittingEdit] = useState(false)
+
   useEffect(() => {
     if (!isDoctor) {
       api.get('/doctors/', { params: { page_size: 100 } }).then(res => {
@@ -322,10 +331,12 @@ export function CalendarView({
       const params: any = {
         starts_at_after: start.toISOString(),
         starts_at_before: end.toISOString(),
-        page_size: 500
+        page_size: 5000
       }
 
-      if (!isDoctor && selectedDoctorId !== 'all') {
+      if (isDoctor && user?.doctor_profile_id) {
+        params.doctor = user.doctor_profile_id
+      } else if (!isDoctor && selectedDoctorId !== 'all') {
         params.doctor = selectedDoctorId
       }
 
@@ -453,7 +464,7 @@ export function CalendarView({
     }
   }
 
-  const events: CalendarEvent[] = appointments.map(appt => {
+  const rawEvents: CalendarEvent[] = useMemo(() => appointments.map(appt => {
     const start = new Date(appt.starts_at)
     let end = new Date(appt.ends_at)
 
@@ -466,9 +477,34 @@ export function CalendarView({
       title: appt.patient_name || 'Patient',
       start,
       end,
-      resource: appt
+      resource: appt,
+      resourceId: appt.doctor
     }
-  })
+  }), [appointments])
+
+  const events: CalendarEvent[] = useMemo(() => {
+    if (view !== Views.MONTH) {
+      return rawEvents
+    }
+    const grouped = rawEvents.reduce((acc, event) => {
+      const dateKey = format(event.start!, 'yyyy-MM-dd')
+      if (!acc[dateKey]) {
+        acc[dateKey] = []
+      }
+      acc[dateKey].push(event)
+      return acc
+    }, {} as Record<string, CalendarEvent[]>)
+
+    return Object.entries(grouped).map(([dateStr, dayEvents]) => {
+      const parsedDate = parse(dateStr, 'yyyy-MM-dd', new Date())
+      return {
+        title: `${dayEvents.length} Appointment${dayEvents.length > 1 ? 's' : ''}`,
+        start: parsedDate,
+        end: parsedDate,
+        resource: { isAggregate: true, date: parsedDate } as any
+      }
+    })
+  }, [rawEvents, view])
 
   const onEventDrop = (args: any) => {
     const now = new Date()
@@ -512,25 +548,37 @@ export function CalendarView({
       ))
     } catch (err: any) {
       if (err.response?.data) {
-        setErrorAlert(`Could not update: ${JSON.stringify(err.response.data)}`)
+        const data = err.response.data;
+        const msg = data.non_field_errors?.[0] || Object.values(data).flat()[0];
+        setErrorAlert(typeof msg === 'string' ? msg : `Could not update: ${JSON.stringify(data)}`);
       } else {
         setErrorAlert("Could not update the appointment. Please check availability and rules.")
       }
     }
   }
 
-  const eventPropGetter = useCallback(
-    (event: CalendarEvent) => {
-      const status = event.resource?.status
-      const colorClass = statusColorMap[status] || 'bg-slate-50 text-slate-800 border-transparent border-l-[4px] !border-l-slate-400'
+  const eventPropGetter = useCallback((event: CalendarEvent) => {
+    if (event.resource?.isAggregate) {
       return {
-        className: `border rounded-r-xl rounded-l-sm px-2 py-1.5 text-xs font-medium transition-all hover:brightness-95 overflow-hidden shadow-sm ${colorClass}`,
+        className: 'border border-blue-500/20 bg-blue-600/90 backdrop-blur text-white shadow-sm rounded-md px-1 py-1 text-center font-semibold text-xs',
       }
-    },
-    []
-  )
+    }
+    const status = event.resource?.status
+    const colorClass = statusColorMap[status] || '!bg-slate-50 text-slate-800 border-transparent border-l-[4px] !border-l-slate-400'
+    return {
+      className: `rounded-r-xl rounded-l-sm px-2 py-1.5 text-xs font-medium transition-all hover:brightness-95 overflow-hidden shadow-sm ${colorClass}`,
+      style: { border: 'none', color: 'inherit' }
+    }
+  }, [])
 
   const EventComponent = ({ event }: { event: any }) => {
+    if (event.resource?.isAggregate) {
+      return (
+        <div className="h-full w-full flex items-center justify-center font-medium text-slate-700 p-1 text-[11px] rounded-md transition-colors">
+          {event.title}
+        </div>
+      )
+    }
     return (
       <div className="h-full overflow-hidden p-1 text-[11px] leading-tight">
         <div className="font-semibold">{event.title}</div>
@@ -540,14 +588,14 @@ export function CalendarView({
     )
   }
 
-  const [categories, setCategories] = useState({
+  const [categories] = useState({
     'Consultation': true,
     'Follow-up': true,
     'Routine Checkup': true,
     'Emergency': false
   })
   
-  const [priorityFilter, setPriorityFilter] = useState('All')
+  const [priorityFilter] = useState('All')
 
   return (
     <div className="space-y-6">
@@ -586,10 +634,11 @@ export function CalendarView({
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-[300px_1fr] gap-6">
-        {/* Sidebar */}
-        <div className="space-y-6">
-          {/* Mini Calendar Widget */}
+      <div className="flex flex-col lg:flex-row gap-6">
+        {/* Left Sidebar (Mini Calendar & Filters) */}
+        {!hideSidebar && (
+        <div className="lg:w-64 flex-shrink-0 space-y-6 hidden lg:block">
+          {!hideMiniCalendar && (
           <Card className="p-5 bg-white border-none shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] rounded-2xl">
             <div className="flex items-center justify-between mb-4">
               <h3 className="font-semibold text-slate-900 text-sm">
@@ -624,6 +673,7 @@ export function CalendarView({
               })}
             </div>
           </Card>
+          )}
 
           {/* Categories */}
           <Card className="p-5 bg-white border-none shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] rounded-2xl">
@@ -661,9 +711,10 @@ export function CalendarView({
             </div>
           </Card>
         </div>
+        )}
 
-        {/* Main Area */}
-        <Card className="p-5 bg-white border-none shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] rounded-2xl relative min-h-[500px]">
+        {/* Main Calendar */}
+        <div className={`flex-1 bg-white rounded-2xl shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] overflow-hidden ${heightClass} relative min-h-[500px]`}>
         {loading && <div className="absolute inset-0 z-10 bg-white/50 backdrop-blur-sm flex items-center justify-center"><div className="w-6 h-6 border-2 border-slate-900 border-t-transparent rounded-full animate-spin" /></div>}
         
         {/* EMPTY STATE */}
@@ -686,15 +737,30 @@ export function CalendarView({
 
         <div className={`${heightClass} rbc-custom-theme`}>
           <DnDCalendar
+            key={`calendar-${doctors.length}-${selectedDoctorId}`}
             localizer={localizer}
             events={events}
+            resources={!isDoctor && selectedDoctorId === 'all' && view === Views.DAY && doctors.length > 0 ? doctors : undefined}
+            resourceIdAccessor="id"
+            resourceTitleAccessor={(r: any) => `Dr. ${r.full_name}`}
             onEventDrop={!isDoctor ? onEventDrop : undefined}
             onEventResize={!isDoctor ? onEventResize : undefined}
             resizable={!isDoctor}
             selectable={!isDoctor}
+            dayLayoutAlgorithm={'no-overlap'}
             onSelectSlot={(slotInfo: any) => {
               if (!isDoctor && (slotInfo.action === 'click' || slotInfo.action === 'select')) {
                 void handleOpenWalkinModal(slotInfo.start)
+              }
+            }}
+            onSelectEvent={(event: CalendarEvent) => {
+              if (view === Views.MONTH && event.resource?.isAggregate) {
+                setDate(event.resource.date)
+                setView(Views.DAY)
+              } else if (view !== Views.MONTH && !event.resource?.isAggregate) {
+                setEditEvent(event)
+                setEditForm({ status: event.resource.status })
+                setShowEditModal(true)
               }
             }}
             view={view}
@@ -718,7 +784,7 @@ export function CalendarView({
             }}
           />
         </div>
-      </Card>
+        </div>
       </div>
 
       <AlertDialog open={!!confirmAction} onOpenChange={(open) => { if (!open) setConfirmAction(null) }}>
@@ -873,6 +939,54 @@ export function CalendarView({
             >
               {submittingWalkin ? 'Confirming...' : 'Confirm Shifts & Book Walk-In'}
             </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={showEditModal} onOpenChange={setShowEditModal}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Update Appointment</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 pt-2">
+            <div>
+              <p className="text-sm font-medium text-slate-900">{editEvent?.title}</p>
+              <p className="text-xs text-slate-500">{editEvent?.resource?.reason}</p>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Status</label>
+              <select
+                value={editForm.status}
+                onChange={e => setEditForm({ status: e.target.value })}
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
+              >
+                <option value="scheduled">Scheduled</option>
+                <option value="checked_in">Checked In</option>
+                <option value="in_progress">In Progress</option>
+                <option value="completed">Completed</option>
+                <option value="no_show">No Show</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+            </div>
+            <div className="flex justify-end gap-3 pt-2">
+              <Button variant="secondary" onClick={() => setShowEditModal(false)}>Cancel</Button>
+              <Button variant="default" onClick={async () => {
+                if (!editEvent) return;
+                setSubmittingEdit(true)
+                try {
+                  await api.patch(`/appointments/${editEvent.resource.id}/`, { status: editForm.status })
+                  toast.add({ title: 'Appointment status updated!', type: 'success' })
+                  setShowEditModal(false)
+                  void fetchAppointments(date, view)
+                } catch (err) {
+                  setErrorAlert('Failed to update appointment status.')
+                } finally {
+                  setSubmittingEdit(false)
+                }
+              }} disabled={submittingEdit}>
+                {submittingEdit ? 'Saving...' : 'Save Changes'}
+              </Button>
+            </div>
           </div>
         </DialogContent>
       </Dialog>

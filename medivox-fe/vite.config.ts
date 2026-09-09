@@ -17,8 +17,8 @@ export default defineConfig({
         target: 'ws://localhost:8001',
         ws: true,
         // Suppress noisy ECONNABORTED errors from websocket proxying
-        configure: (proxy, options) => {
-          proxy.on('error', (err, req, res) => {
+        configure: (proxy, _options) => {
+          proxy.on('error', (err: any, _req, _res) => {
             if (err.code === 'ECONNABORTED') return;
             console.log('proxy error', err);
           });

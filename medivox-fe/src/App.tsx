@@ -607,9 +607,9 @@ function AuthShell({ title, children, subtitle }: { title: string; children: Rea
 
         {/* Top: Logo */}
         <div>
-          <Link to="/" className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 backdrop-blur-sm">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7" height="7" rx="2" fill="#34E0FF"/><rect x="14" y="3" width="7" height="7" rx="2" fill="#34E0FF" opacity=".6"/><rect x="3" y="14" width="7" height="7" rx="2" fill="#34E0FF" opacity=".6"/><rect x="14" y="14" width="7" height="7" rx="2" fill="#34E0FF" opacity=".3"/></svg>
+          <Link to="/" className="flex items-center gap-3 relative z-10 hover:opacity-90 transition-opacity">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 backdrop-blur-sm overflow-hidden">
+              <img src="/logo_black.png" alt="Medivox" className="w-full h-full object-cover" />
             </div>
             <span className="text-xl font-extrabold tracking-tight text-white">Medivox</span>
           </Link>
@@ -650,9 +650,9 @@ function AuthShell({ title, children, subtitle }: { title: string; children: Rea
       <div className="flex flex-1 flex-col bg-white">
         {/* Mobile header */}
         <div className="flex items-center justify-between px-6 py-4 lg:hidden">
-          <Link to="/" className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-900">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7" height="7" rx="2" fill="#34E0FF"/><rect x="14" y="3" width="7" height="7" rx="2" fill="#34E0FF" opacity=".6"/><rect x="3" y="14" width="7" height="7" rx="2" fill="#34E0FF" opacity=".6"/><rect x="14" y="14" width="7" height="7" rx="2" fill="#34E0FF" opacity=".3"/></svg>
+          <Link to="/" className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-900 overflow-hidden">
+              <img src="/logo_black.png" alt="Medivox" className="w-full h-full object-cover" />
             </div>
             <span className="text-lg font-extrabold tracking-tight text-slate-900">Medivox</span>
           </Link>
