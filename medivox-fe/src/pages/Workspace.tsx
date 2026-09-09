@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, useRef, type FormEvent, type ReactNode } from 'react'
 import { Link, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { 
   ArrowRight, Edit2, RefreshCw, Sparkles, LayoutDashboard,
@@ -26,11 +26,14 @@ import ProfileSettings from './ProfileSettings'
 import PatientDrawer from '../components/PatientDrawer'
 import PatientWorkspace from './PatientWorkspace'
 import { PatientFormDialog } from '../components/patient-profile/PatientFormDialog'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../components/shadcn/dialog'
 import { useQueueWebSocket } from '../lib/useWebSocket'
 import { Toaster } from '../components/shadcn/toast'
 import { useRealtimeEvents } from '../hooks/useRealtimeEvents'
 import { useUIStore } from '../store/uistore'
 import { playnotificationsound } from '../components/sounds/soundsmanager';
+import VoiceAgentTest from './VoiceAgentTest';
+import CallAgent from './CallAgent';
 
 type Role = 'clinic_admin' | 'doctor' | 'receptionist'
 
@@ -92,6 +95,7 @@ type QueueTokenDto = {
   service_date: string
   token_number: number
   status: string
+  notes?: string | null
   checked_in_at?: string | null
   served_at?: string | null
   is_active: boolean
@@ -290,8 +294,8 @@ function WorkspaceShell({
             }}
             className="flex items-center gap-3 border-b border-slate-100 pl-16 lg:pl-[18px] pr-4 h-[60px] shrink-0 cursor-pointer hover:bg-slate-50 transition-colors"
           >
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-sm font-bold text-white">
-              M
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-900 overflow-hidden">
+              <img src="/medivox_icon.png" alt="Medivox" className="w-full h-full object-cover" />
             </div>
             <div className={`overflow-hidden whitespace-nowrap transition-opacity duration-300 ${!isDesktopExpanded ? 'lg:opacity-0' : 'opacity-100'}`}>
               <p className="text-sm font-bold leading-none text-slate-900 truncate">Medivox</p>
@@ -533,6 +537,7 @@ function AdminConsole({ user, hasMultiRole, currentView, onSwitchView, reloadUse
         { label: 'Reports', href: '/app/reports', icon: <FileBarChart className="h-4 w-4 opacity-70" /> },
         { label: 'Configuration', href: '/app/configuration', icon: <Sliders className="h-4 w-4 opacity-70" /> },
         { label: 'AI Settings', href: '/app/ai-settings', icon: <SettingsIcon className="h-4 w-4 opacity-70" /> },
+        { label: 'Test AI Call', href: '/app/call-agent', icon: <PhoneCall className="h-4 w-4 opacity-70" /> },
       ]}
       hasMultiRole={hasMultiRole}
       currentView={currentView}
@@ -540,6 +545,8 @@ function AdminConsole({ user, hasMultiRole, currentView, onSwitchView, reloadUse
     >
       <Routes>
         <Route path="/" element={<Navigate to="dashboard" replace />} />
+        <Route path="ai-settings" element={<VoiceAgentTest />} />
+        <Route path="call-agent" element={<CallAgent />} />
 
         <Route path="dashboard" element={
           <div className="grid gap-6">
@@ -754,22 +761,119 @@ function AdminConsole({ user, hasMultiRole, currentView, onSwitchView, reloadUse
         <Route path="patients" element={<PatientWorkspace canEdit={false} />} />
 
         <Route path="billing" element={
-          <div className="max-w-3xl">
-            <Card className="space-y-4 p-5" id="billing">
-              <div>
-                <h3 className="text-lg font-semibold text-slate-950">Billing and upgrade</h3>
-                <p className="text-sm text-slate-500">Switch plans and review current seat usage.</p>
+          <div className="w-full h-full flex flex-col space-y-6">
+            <div className="mb-8">
+              <h3 className="text-xl font-semibold text-slate-950">Billing and upgrade</h3>
+              <p className="text-sm text-slate-500 mb-4">Switch plans and review current seat usage.</p>
+              
+              <div className="inline-flex items-center gap-3 bg-white px-5 py-3 rounded-2xl border border-slate-200 shadow-sm">
+                <span className="text-sm font-medium text-slate-600">Current Plan:</span>
+                <span className="text-sm font-bold text-emerald-600 uppercase tracking-wider px-3 py-1 bg-emerald-50 rounded-full border border-emerald-200">
+                  {subscription?.plan || 'Unknown'}
+                </span>
               </div>
-              <div className="grid gap-3">
-                {(subscription?.plan_options || []).map((plan) => (
-                  <button key={plan.value} type="button" onClick={() => void updatePlan(plan.value)} className={`rounded-2xl border px-4 py-3 text-left transition ${upgradePlan === plan.value ? 'border-emerald-300 bg-emerald-50' : 'border-slate-200 bg-white hover:bg-slate-50'}`}>
-                    <p className="font-semibold text-slate-950">{plan.label}</p>
-                    <p className="text-sm text-slate-500">Activate the {plan.value} subscription for this clinic.</p>
-                  </button>
-                ))}
-              </div>
-              <p className="text-xs text-slate-500">Trial ends on {formatDate(subscription?.trial_ends_at)}</p>
-            </Card>
+              <p className="text-xs text-slate-400 mt-3 ml-2">Trial ends on {formatDate(subscription?.trial_ends_at)}</p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-stretch flex-1 pt-5 pb-8">
+              {(subscription?.plan_options || []).map((plan) => {
+                const isActive = subscription?.plan === plan.value;
+                return (
+                  <div 
+                    key={plan.value} 
+                    className={`rounded-2xl overflow-visible relative w-full p-6 flex flex-col transition-all duration-300 border-2 ${
+                      isActive 
+                        ? 'border-emerald-400 shadow-[0_0_20px_rgba(16,185,129,0.2)] bg-emerald-50/10' 
+                        : 'border-slate-200 hover:border-slate-300 hover:shadow-md bg-white'
+                    }`}
+                  >
+                    {isActive && (
+                      <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-gradient-to-r from-emerald-500 to-emerald-400 text-white text-[11px] font-bold px-4 py-1.5 rounded-full uppercase tracking-widest flex items-center gap-2 shadow-lg shadow-emerald-500/30 border border-emerald-400/50">
+                        <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
+                        Current Plan
+                      </div>
+                    )}
+                    
+                    <div className="mb-6 mt-2 text-center">
+                      <div className="mx-auto w-12 h-12 bg-slate-100 rounded-2xl flex items-center justify-center mb-4 text-slate-600">
+                        <CreditCard className="w-6 h-6" />
+                      </div>
+                      <h4 className="text-2xl font-bold text-slate-900 capitalize">{plan.label}</h4>
+                      <p className="text-sm text-slate-500 mt-2 min-h-[40px]">
+                        {plan.value === 'trial' ? 'For testing out the platform' : plan.value === 'growth' ? 'For growing clinics' : 'Higher limits, priority access'}
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => void updatePlan(plan.value)}
+                      disabled={isActive}
+                      className={`w-full py-2.5 rounded-xl text-sm font-semibold transition-all mb-6 ${
+                        isActive 
+                          ? 'bg-slate-100 text-slate-400 cursor-not-allowed' 
+                          : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm'
+                      }`}
+                    >
+                      {isActive ? 'Active' : `Get ${plan.label}`}
+                    </button>
+                    
+                    <div className="mt-auto pt-5 border-t border-slate-100/80 flex-1">
+                      <p className="text-xs font-semibold text-slate-900 uppercase tracking-wider mb-3">Includes:</p>
+                      <ul className="space-y-3">
+                        {plan.value === 'trial' && (
+                          <>
+                            <li className="flex items-start gap-2 text-sm font-medium text-slate-600">
+                              <Sparkles className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                              14-day full access
+                            </li>
+                            <li className="flex items-start gap-2 text-sm font-medium text-slate-600">
+                              <Sparkles className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                              Basic AI features
+                            </li>
+                          </>
+                        )}
+                        {plan.value === 'growth' && (
+                          <>
+                            <li className="flex items-start gap-2 text-sm font-medium text-slate-600">
+                              <Sparkles className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                              Unlimited appointments
+                            </li>
+                            <li className="flex items-start gap-2 text-sm font-medium text-slate-600">
+                              <Sparkles className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                              Priority email support
+                            </li>
+                            <li className="flex items-start gap-2 text-sm font-medium text-slate-600">
+                              <Sparkles className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                              Standard AI limits
+                            </li>
+                          </>
+                        )}
+                        {plan.value === 'enterprise' && (
+                          <>
+                            <li className="flex items-start gap-2 text-sm font-medium text-slate-600">
+                              <Sparkles className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                              Everything in Growth
+                            </li>
+                            <li className="flex items-start gap-2 text-sm font-medium text-slate-600">
+                              <Sparkles className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                              Custom AI models
+                            </li>
+                            <li className="flex items-start gap-2 text-sm font-medium text-slate-600">
+                              <Sparkles className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                              24/7 Phone support
+                            </li>
+                            <li className="flex items-start gap-2 text-sm font-medium text-slate-600">
+                              <Sparkles className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                              Advanced analytics
+                            </li>
+                          </>
+                        )}
+                      </ul>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
           </div>
         } />
 
@@ -1325,7 +1429,7 @@ function ReceptionDesk({ user, hasMultiRole, currentView, onSwitchView, reloadUs
                   <Button variant="secondary" size="sm" onClick={() => void load()}>Refresh</Button>
                 </div>
                 <div className="space-y-3">
-                  {(queue || []).slice(0, 6).map((token) => (
+                  {(queue || []).filter(t => t.status !== 'completed' && t.status !== 'skipped').slice(0, 6).map((token) => (
                     <div key={token.id} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                       <div className="flex items-center justify-between gap-3">
                         <div>
@@ -1344,7 +1448,7 @@ function ReceptionDesk({ user, hasMultiRole, currentView, onSwitchView, reloadUs
                       </div>
                     </div>
                   ))}
-                  {queue.length === 0 && <p className="text-sm text-slate-500">The queue is currently empty.</p>}
+                  {queue.filter(t => t.status !== 'completed' && t.status !== 'skipped').length === 0 && <p className="text-sm text-slate-500">The queue is currently empty.</p>}
                 </div>
                 <Button variant="secondary" className="w-full justify-center" onClick={() => void checkInNext()}>
                   Check in next waiting
@@ -1352,6 +1456,33 @@ function ReceptionDesk({ user, hasMultiRole, currentView, onSwitchView, reloadUs
                 <Button variant="default" className="w-full justify-center" onClick={() => void callNext()}>
                   Call next
                 </Button>
+              </Card>
+
+              <Card className="space-y-4 p-5 h-fit">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-lg font-semibold text-slate-950">Recently Completed</h3>
+                    <p className="text-sm text-slate-500">Completed consultations with doctor notes.</p>
+                  </div>
+                </div>
+                <div className="space-y-3">
+                  {(queue || []).filter(t => t.status === 'completed').slice(0, 5).map((token) => (
+                    <div key={token.id} className="rounded-2xl border border-slate-200 bg-white p-4 opacity-75">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="w-full">
+                          <p className="font-semibold text-slate-500 line-through">Token {token.token_number} - {token.patient_name || 'Patient ' + token.patient}</p>
+                          <p className="text-sm text-emerald-600 font-medium">✓ Completed</p>
+                          {token.notes && <p className="text-sm text-slate-600 mt-2 bg-slate-50 p-2 rounded-lg border border-slate-100 italic">{token.notes}</p>}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                  {queue.filter(t => t.status === 'completed').length === 0 && (
+                    <p className="text-sm text-slate-500 p-4 bg-slate-50 rounded-xl border border-dashed border-slate-200 text-center">
+                      No recently completed patients.
+                    </p>
+                  )}
+                </div>
               </Card>
             </div>
             <div className="space-y-6">
@@ -1422,14 +1553,21 @@ function DoctorWorkspace({ user, hasMultiRole, currentView, onSwitchView, reload
   const [outOfOfficeStart, setOutOfOfficeStart] = useState('')
   const [outOfOfficeEnd, setOutOfOfficeEnd] = useState('')
   const [outOfOfficeReason, setOutOfOfficeReason] = useState('')
+  const [tokenToMarkSeen, setTokenToMarkSeen] = useState<QueueTokenDto | null>(null)
+  const [markSeenNotes, setMarkSeenNotes] = useState('')
+  
   const { addToast, setSelectedPatient, setSelectedPatientId } = useUIStore()
 
   const { status: wsStatus, lastMessage } = useQueueWebSocket(user.doctor_profile_id ?? null)
+  const todayRef = useRef(new Date().getDate())
 
   useEffect(() => {
     if (lastMessage) {
       if (lastMessage.type === 'queue.updated' || lastMessage.type === 'queue.created' || lastMessage.type === 'queue.completed') {
         const updatedToken = lastMessage.payload as QueueTokenDto
+        const todayStr = new Date().toISOString().split('T')[0]
+        if (updatedToken.service_date !== todayStr) return; // Ignore old/future tokens
+        
         setQueue(currentQueue => {
           const exists = currentQueue.find(t => t.id === updatedToken.id)
           if (exists) {
@@ -1445,8 +1583,8 @@ function DoctorWorkspace({ user, hasMultiRole, currentView, onSwitchView, reload
   const load = async () => {
     const today = new Date().toISOString().split('T')[0]
     const [appointmentsRes, queueRes, patientsRes, symptomsRes, callsRes] = await Promise.allSettled([
-      api.get('/appointments/', { params: { page_size: 50 } }),
-      api.get('/queue/', { params: { service_date: today, page_size: 50 } }),
+      api.get('/appointments/', { params: { page_size: 50, ...(user.doctor_profile_id ? { doctor: user.doctor_profile_id } : {}) } }),
+      api.get('/queue/', { params: { service_date: today, page_size: 50, ...(user.doctor_profile_id ? { doctor: user.doctor_profile_id } : {}) } }),
       api.get('/patients/', { params: { page_size: 50 } }),
       api.get('/clinical/symptom-summaries/', { params: { page_size: 50 } }),
       api.get('/ai/call-logs/', { params: { page_size: 50 } }),
@@ -1479,6 +1617,16 @@ function DoctorWorkspace({ user, hasMultiRole, currentView, onSwitchView, reload
 
   useEffect(() => {
     void load()
+
+    // Real-time midnight rollover check
+    const interval = setInterval(() => {
+      const currentDay = new Date().getDate()
+      if (todayRef.current !== currentDay) {
+        todayRef.current = currentDay
+        void load()
+      }
+    }, 60000)
+    return () => clearInterval(interval)
   }, [])
 
   const handleMarkAbsent = async (e: FormEvent) => {
@@ -1505,9 +1653,9 @@ function DoctorWorkspace({ user, hasMultiRole, currentView, onSwitchView, reload
     }
   }
 
-  const markSeen = async (token: QueueTokenDto) => {
+  const markSeen = async (token: QueueTokenDto, notes: string = '') => {
     try {
-      await api.post(`/queue/${token.id}/mark_seen/`)
+      await api.post(`/queue/${token.id}/mark_seen/`, { notes })
       addToast(`Token ${token.token_number} marked seen.`, 'success')
       await load()
     } catch {
@@ -1577,6 +1725,33 @@ function DoctorWorkspace({ user, hasMultiRole, currentView, onSwitchView, reload
       onSwitchView={onSwitchView}
     >
 
+      <Dialog open={!!tokenToMarkSeen} onOpenChange={(open) => { if (!open) setTokenToMarkSeen(null) }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Mark Token {tokenToMarkSeen?.token_number} as Seen</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <p className="text-sm text-slate-500">Add optional notes for this patient's visit. These will be visible to the receptionist.</p>
+            <textarea 
+              className="w-full min-h-[100px] p-3 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900" 
+              placeholder="Doctor notes..."
+              value={markSeenNotes}
+              onChange={(e) => setMarkSeenNotes(e.target.value)}
+            />
+          </div>
+          <div className="flex justify-end gap-3">
+            <Button variant="secondary" onClick={() => setTokenToMarkSeen(null)}>Cancel</Button>
+            <Button variant="default" onClick={() => {
+              if (tokenToMarkSeen) {
+                void markSeen(tokenToMarkSeen, markSeenNotes)
+                setTokenToMarkSeen(null)
+                setMarkSeenNotes('')
+              }
+            }}>Confirm</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <Routes>
         <Route path="/" element={<Navigate to="dashboard" replace />} />
 
@@ -1594,8 +1769,8 @@ function DoctorWorkspace({ user, hasMultiRole, currentView, onSwitchView, reload
         } />
 
         <Route path="queue" element={
-          <div className="max-w-2xl space-y-6">
-            <Card className="space-y-4 p-5" id="queue">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start max-w-6xl">
+            <Card className="space-y-4 p-5 h-fit" id="queue">
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-lg font-semibold text-slate-950">Waiting List</h3>
@@ -1613,18 +1788,18 @@ function DoctorWorkspace({ user, hasMultiRole, currentView, onSwitchView, reload
                 </div>
               </div>
               <div className="space-y-3">
-                {(queue || []).filter(t => t.status !== 'seen').map((token) => (
+                {(queue || []).filter(t => t.status !== 'completed' && t.status !== 'skipped').map((token) => (
                   <div key={token.id} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                     <div className="flex items-center justify-between gap-3">
                       <div>
-                        <p className="font-semibold text-slate-950">Token {token.token_number} - Patient {token.patient}</p>
+                        <p className="font-semibold text-slate-950">Token {token.token_number} - {token.patient_name || 'Patient ' + token.patient}</p>
                         <p className="text-sm text-amber-600 capitalize">{token.status}</p>
                       </div>
-                      <Button size="sm" variant="default" onClick={() => void markSeen(token)}>Mark seen</Button>
+                      <Button size="sm" variant="default" onClick={() => { setTokenToMarkSeen(token); setMarkSeenNotes(''); }}>Mark seen</Button>
                     </div>
                   </div>
                 ))}
-                {queue.filter(t => t.status !== 'seen').length === 0 && (
+                {queue.filter(t => t.status !== 'completed' && t.status !== 'skipped').length === 0 && (
                   <p className="text-sm text-slate-500 p-4 bg-slate-50 rounded-xl border border-dashed border-slate-200 text-center">
                     No patients waiting in your queue.
                   </p>
@@ -1632,7 +1807,7 @@ function DoctorWorkspace({ user, hasMultiRole, currentView, onSwitchView, reload
               </div>
             </Card>
 
-            <Card className="space-y-4 p-5">
+            <Card className="space-y-4 p-5 h-fit">
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-lg font-semibold text-slate-950">Already Seen</h3>
@@ -1640,17 +1815,18 @@ function DoctorWorkspace({ user, hasMultiRole, currentView, onSwitchView, reload
                 </div>
               </div>
               <div className="space-y-3">
-                {(queue || []).filter(t => t.status === 'seen').map((token) => (
+                {(queue || []).filter(t => t.status === 'completed').map((token) => (
                   <div key={token.id} className="rounded-2xl border border-slate-200 bg-white p-4 opacity-75">
                     <div className="flex items-center justify-between gap-3">
-                      <div>
-                        <p className="font-semibold text-slate-500 line-through">Token {token.token_number} - Patient {token.patient}</p>
+                      <div className="w-full">
+                        <p className="font-semibold text-slate-500 line-through">Token {token.token_number} - {token.patient_name || 'Patient ' + token.patient}</p>
                         <p className="text-sm text-emerald-600 font-medium">✓ Completed</p>
+                        {token.notes && <p className="text-sm text-slate-600 mt-2 bg-slate-50 p-2 rounded-lg border border-slate-100 italic">{token.notes}</p>}
                       </div>
                     </div>
                   </div>
                 ))}
-                {queue.filter(t => t.status === 'seen').length === 0 && (
+                {queue.filter(t => t.status === 'completed').length === 0 && (
                   <p className="text-sm text-slate-500 p-4 bg-slate-50 rounded-xl border border-dashed border-slate-200 text-center">
                     No patients seen yet today.
                   </p>

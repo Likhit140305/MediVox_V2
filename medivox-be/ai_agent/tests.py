@@ -39,3 +39,28 @@ class TestAgentConfigurationIsolation:
         
         audit = DataChangeEvent.objects.filter(object_id=config.id).first()
         assert audit is not None
+
+class TestRock8Webhook:
+    def test_missing_token(self, api_client, clinic):
+        res = api_client.post(f"/api/v1/ai/webhooks/rock8/{clinic.id}/")
+        assert res.status_code == status.HTTP_403_FORBIDDEN
+        assert "Invalid or missing token" in res.data["detail"] or "Webhook secret" in res.data["detail"]
+
+    def test_valid_token(self, api_client, settings, clinic):
+        settings.ROCK8_WEBHOOK_SECRET = "test-secret"
+        res = api_client.post(
+            f"/api/v1/ai/webhooks/rock8/{clinic.id}/",
+            HTTP_AUTHORIZATION="Bearer test-secret"
+        )
+        assert res.status_code == status.HTTP_200_OK
+        assert "system_prompt" in res.data
+        assert "tools" in res.data
+        assert len(res.data["tools"]) == 4
+
+    def test_invalid_token(self, api_client, settings, clinic):
+        settings.ROCK8_WEBHOOK_SECRET = "test-secret"
+        res = api_client.post(
+            f"/api/v1/ai/webhooks/rock8/{clinic.id}/",
+            HTTP_AUTHORIZATION="Bearer wrong-secret"
+        )
+        assert res.status_code == status.HTTP_403_FORBIDDEN

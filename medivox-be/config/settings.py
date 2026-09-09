@@ -27,7 +27,7 @@ load_local_env()
 
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "dev-only-secret-key")
 DEBUG = os.getenv("DJANGO_DEBUG", "1") == "1"
-ALLOWED_HOSTS = [h.strip() for h in os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]
+ALLOWED_HOSTS = ["*"] if DEBUG else [h.strip() for h in os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]
 ENVIRONMENT = os.getenv("DJANGO_ENV", "development")
 
 if not DEBUG:
@@ -267,6 +267,10 @@ DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "noreply@medivox.local")
 # Do not enable it expecting changed behaviour. Remove this comment when the flag is wired up.
 ENABLE_SRS_V03_AI_FIRST = os.getenv("ENABLE_SRS_V03_AI_FIRST", "0") == "1"
 VOICE_AGENT_ESCALATION_POLICY = os.getenv("VOICE_AGENT_ESCALATION_POLICY", "conservative")
+
+# Rock8 Configuration
+ROCK8_API_KEY = os.getenv("ROCK8_API_KEY", "")
+ROCK8_WEBHOOK_SECRET = os.getenv("ROCK8_WEBHOOK_SECRET", "")
 
 
 LOGGING = {
