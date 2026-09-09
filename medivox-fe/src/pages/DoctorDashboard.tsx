@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
+import { LiveClock } from '../components/LiveClock'
 import { Card } from '../components/ui/Card'
 import { Button } from '../components/ui/Button'
 import { api } from '../lib/api'
-import { X, ChevronRight, FileText, Activity, Sparkles, ChevronDown, ChevronLeft, Calendar as CalendarIcon, Users, Clock, CheckCircle2 } from 'lucide-react'
+import { X, ChevronRight, FileText, Activity, Sparkles, ChevronLeft, Calendar as CalendarIcon, Users, Clock, CheckCircle2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useUIStore } from '../store/uistore'
 import { useRealtimeEvents } from '../hooks/useRealtimeEvents'
@@ -35,24 +36,6 @@ type SymptomSummary = {
   created_at: string
 }
 
-function LiveClock() {
-  const [time, setTime] = useState(new Date())
-
-  useEffect(() => {
-    const timer = setInterval(() => setTime(new Date()), 1000)
-    return () => clearInterval(timer)
-  }, [])
-
-  return (
-    <div className="flex flex-col items-end bg-slate-50 px-4 py-2 rounded-2xl border border-slate-100">
-      <span className="text-2xl font-bold text-slate-900 tracking-tight">
-        {time.toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour12: true, hour: 'numeric', minute: '2-digit', second: '2-digit' })}
-      </span>
-      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Indian Standard Time</span>
-    </div>
-  )
-}
-
 export default function DoctorDashboard({ user }: { user: any }) {
   const [data, setData] = useState<DashboardData | null>(null)
   const [loading, setLoading] = useState(true)
@@ -61,11 +44,11 @@ export default function DoctorDashboard({ user }: { user: any }) {
   const [selectedPatient, setSelectedPatient] = useState<DashboardData['appointments'][0] | null>(null)
   const [aiSummaries, setAiSummaries] = useState<SymptomSummary[]>([])
   const [loadingSummaries, setLoadingSummaries] = useState(false)
-  const { refreshTick, toggleRefreshTick } = useUIStore()
+  const { refreshTick, triggerRefresh } = useUIStore()
 
   useRealtimeEvents((payload) => {
     if (payload.type.startsWith('appointment.')) {
-      toggleRefreshTick()
+      triggerRefresh()
     }
   })
 

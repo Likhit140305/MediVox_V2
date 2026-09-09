@@ -83,9 +83,16 @@ class DoctorViewSet(ClinicScopedModelViewSet):
                 completed_count += 1
             else:
                 remaining_count += 1
-                if not next_patient and appt.starts_at >= now:
-                    next_patient = appt.patient.full_name
 
+        from queue_mgmt.models import QueueToken
+        next_token = QueueToken.objects.filter(
+            doctor=doctor,
+            service_date=now.date(),
+            status__in=["waiting", "checked_in", "called", "in_consultation"]
+        ).order_by('token_number').first()
+        next_patient = next_token.patient.full_name if next_token else None
+
+        for appt in appointments:
             patient = appt.patient
             age = None
             if patient.date_of_birth:

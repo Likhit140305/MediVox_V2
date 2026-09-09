@@ -28,11 +28,11 @@ class AppointmentFilter(django_filters.FilterSet):
 class StandardResultsSetPagination(PageNumberPagination):
     page_size = 20
     page_size_query_param = 'page_size'
-    max_page_size = 100
+    max_page_size = 5000
 
 
 class AppointmentViewSet(ClinicScopedModelViewSet):
-    queryset = Appointment.objects.filter(is_active=True).select_related("patient", "doctor")
+    queryset = Appointment.objects.filter(is_active=True).select_related("patient", "doctor", "doctor__user")
     serializer_class = AppointmentSerializer
     filterset_class = AppointmentFilter
     search_fields = ["patient__full_name", "doctor__full_name", "reason"]

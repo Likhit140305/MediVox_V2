@@ -217,7 +217,10 @@ def mint_tokens(user: User):
 
 def rotate_refresh_token(raw_refresh: str):
     refresh = RefreshToken(raw_refresh)
-    user = User.objects.get(pk=refresh["user_id"])
+    try:
+        user = User.objects.get(pk=refresh["user_id"])
+    except User.DoesNotExist:
+        raise AuthenticationFailed("User no longer exists.")
     try:
         refresh.blacklist()
     except Exception:

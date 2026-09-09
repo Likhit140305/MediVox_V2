@@ -33,6 +33,7 @@ interface PatientClinicalHistoryProps {
 export function PatientClinicalHistory({ patientId, healthRecords, onRefresh }: PatientClinicalHistoryProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
+  const [selectedRecord, setSelectedRecord] = useState<HealthRecord | null>(null)
   
   const [category, setCategory] = useState('')
   const [name, setName] = useState('')
@@ -97,14 +98,23 @@ export function PatientClinicalHistory({ patientId, healthRecords, onRefresh }: 
               </tr>
             ) : (
               healthRecords.map(record => (
-                <tr key={record.id} className="hover:bg-slate-50/50 transition-colors">
+                <tr 
+                  key={record.id} 
+                  className="hover:bg-slate-50 transition-colors cursor-pointer group"
+                  onClick={() => setSelectedRecord(record)}
+                >
                   <td className="px-5 py-3 text-slate-900 font-medium capitalize flex items-center gap-2">
                     <Activity className="h-3.5 w-3.5 text-blue-500" />
                     {record.category}
                   </td>
                   <td className="px-5 py-3 text-slate-700 font-medium">{record.name}</td>
                   <td className="px-5 py-3 text-slate-500 text-xs">{formatDate(record.start_date || record.recorded_at)}</td>
-                  <td className="px-5 py-3 text-slate-600 truncate max-w-[200px]">{record.details || '—'}</td>
+                  <td className="px-5 py-3 text-slate-600">
+                    <div className="flex items-center justify-between gap-4">
+                      <span className="truncate max-w-[200px]">{record.details || '—'}</span>
+                      <span className="text-xs font-semibold text-blue-600 opacity-0 group-hover:opacity-100 transition-opacity">View Details</span>
+                    </div>
+                  </td>
                 </tr>
               ))
             )}
@@ -165,6 +175,42 @@ export function PatientClinicalHistory({ patientId, healthRecords, onRefresh }: 
             <Button onClick={handleSave} disabled={isSaving}>
               {isSaving ? 'Saving...' : 'Save Record'}
             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!selectedRecord} onOpenChange={(open) => !open && setSelectedRecord(null)}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Activity className="h-5 w-5 text-blue-500" />
+              {selectedRecord?.name}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="py-2 space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label className="text-slate-500 text-[10px] font-bold uppercase tracking-wider">Category</Label>
+                <div className="font-semibold text-slate-900 capitalize mt-0.5">
+                  {selectedRecord?.category.replace('_', ' ')}
+                </div>
+              </div>
+              <div>
+                <Label className="text-slate-500 text-[10px] font-bold uppercase tracking-wider">Date Recorded</Label>
+                <div className="font-semibold text-slate-900 mt-0.5">
+                  {formatDate(selectedRecord?.start_date || selectedRecord?.recorded_at)}
+                </div>
+              </div>
+            </div>
+            <div>
+              <Label className="text-slate-500 text-[10px] font-bold uppercase tracking-wider">Full Details & Notes</Label>
+              <div className="text-sm mt-1.5 p-3 bg-slate-50 border border-slate-100 rounded-lg text-slate-700 whitespace-pre-wrap leading-relaxed">
+                {selectedRecord?.details || 'No additional details provided.'}
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="secondary" onClick={() => setSelectedRecord(null)}>Close</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

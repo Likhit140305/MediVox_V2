@@ -116,9 +116,18 @@ class QueueTokenViewSet(ClinicScopedModelViewSet):
         token = self.get_object()
         if token.status in (QueueToken.Status.COMPLETED, QueueToken.Status.SKIPPED):
             return Response({"detail": "Token is already completed or skipped."}, status=409)
+            
+        notes = request.data.get('notes', '')
+        if notes:
+            token.notes = notes
+            
         token.status, token.served_at = QueueToken.Status.COMPLETED, timezone.now()
-        token.save(update_fields=["status", "served_at", "updated_at", "changed_by"])
-        
+        token.save(update_fields=["status", "served_at", "updated_at", "changed_by", "notes"])
+
+        if token.appointment:
+            token.appointment.status = 'completed'
+            token.appointment.save(update_fields=['status', 'updated_at'])
+            
         data = self.get_serializer(token).data
         broadcast_queue_update(token.doctor_id, "queue.completed", data)
         return Response(data)

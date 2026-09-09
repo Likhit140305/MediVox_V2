@@ -32,9 +32,17 @@ class AppointmentSerializer(serializers.ModelSerializer):
             local_starts_at = timezone.localtime(starts_at)
             local_ends_at = timezone.localtime(ends_at)
             if doctor.available_from and local_starts_at.time() < doctor.available_from:
-                raise serializers.ValidationError({"non_field_errors": "Appointment is before the doctor's available hours."})
+                time_str = doctor.available_from.strftime("%I:%M %p").lstrip("0")
+                raise serializers.ValidationError({"non_field_errors": f"Cannot book an appointment because the doctor is not available before {time_str}"})
             if doctor.available_to and local_ends_at.time() > doctor.available_to:
-                raise serializers.ValidationError({"non_field_errors": "Appointment is after the doctor's available hours."})
+                time_str = doctor.available_to.strftime("%I:%M %p").lstrip("0")
+                raise serializers.ValidationError({"non_field_errors": f"Cannot book an appointment because the doctor is not available after {time_str}"})
+            
+            if doctor.lunch_from and doctor.lunch_to:
+                if local_starts_at.time() < doctor.lunch_to and local_ends_at.time() > doctor.lunch_from:
+                    lunch_start_str = doctor.lunch_from.strftime("%I:%M %p").lstrip("0")
+                    lunch_end_str = doctor.lunch_to.strftime("%I:%M %p").lstrip("0")
+                    raise serializers.ValidationError({"non_field_errors": f"Cannot book an appointment because it overlaps with the doctor's lunch time ({lunch_start_str} - {lunch_end_str})"})
             
             if doctor.working_days is not None and local_starts_at.date() >= timezone.localtime(timezone.now()).date():
                 if local_starts_at.isoweekday() not in doctor.working_days:

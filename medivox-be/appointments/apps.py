@@ -7,3 +7,7 @@ class AppointmentsConfig(AppConfig):
 
     def ready(self):
         import appointments.signals
+        
+        # Start the background thread for auto-completing expired appointments
+        from .background import start_background_thread
+        start_background_thread()

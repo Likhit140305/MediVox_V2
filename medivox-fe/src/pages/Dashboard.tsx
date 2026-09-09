@@ -1,12 +1,39 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { Card } from '../components/ui/Card'
 import { api } from '../lib/api'
+import { useRealtimeEvents } from '../hooks/useRealtimeEvents'
 
 type Metrics = { appointments: { total: number; today: number; completion_rate: number }; followups: { total: number; due_today: number; conversion_rate: number }; queue: { waiting: number; serving: number; average_wait_seconds: number } }
 export default function Dashboard() {
   const [data, setData] = useState<Metrics | null>(null)
   const [error, setError] = useState(false)
-  useEffect(() => { api.get<Metrics>('/reports/dashboard/').then(({ data }) => setData(data)).catch(() => setError(true)) }, [])
+  const todayRef = useRef(new Date().getDate())
+
+  const loadData = () => {
+    api.get<Metrics>('/reports/dashboard/')
+      .then(({ data }) => setData(data))
+      .catch(() => setError(true))
+  }
+
+  useEffect(() => {
+    loadData()
+    
+    // Real-time midnight rollover check
+    const interval = setInterval(() => {
+      const currentDay = new Date().getDate()
+      if (todayRef.current !== currentDay) {
+        todayRef.current = currentDay
+        loadData()
+      }
+    }, 60000)
+    return () => clearInterval(interval)
+  }, [])
+
+  useRealtimeEvents((payload) => {
+    if (payload.type.startsWith('appointment.') || payload.type.startsWith('queue.')) {
+      loadData()
+    }
+  })
   if (error) return <p className="rounded-lg bg-red-50 p-4 text-sm text-red-700">Dashboard metrics could not be loaded.</p>
   if (!data) return <p className="p-4 text-sm text-slate-500">Loading dashboard metrics…</p>
   const cards = [['Appointments today', data.appointments.today, `${data.appointments.completion_rate}% completion`], ['Follow-ups due', data.followups.due_today, `${data.followups.conversion_rate}% conversion`], ['Waiting now', data.queue.waiting, `${data.queue.serving} in consultation`], ['Average wait', `${Math.ceil(data.queue.average_wait_seconds / 60)} min`, 'Checked-in patients']]

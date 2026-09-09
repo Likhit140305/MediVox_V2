@@ -14,7 +14,12 @@ export function useRealtimeEvents(onEvent?: (event: EventPayload) => void) {
   const [isConnected, setIsConnected] = useState(false)
   const wsRef = useRef<WebSocket | null>(null)
   const reconnectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const onEventRef = useRef(onEvent)
   const { addToast } = useUIStore()
+
+  useEffect(() => {
+    onEventRef.current = onEvent
+  }, [onEvent])
 
   useEffect(() => {
     let active = true
@@ -59,8 +64,8 @@ export function useRealtimeEvents(onEvent?: (event: EventPayload) => void) {
             return
           }
 
-          if (onEvent) {
-            onEvent(payload)
+          if (onEventRef.current) {
+            onEventRef.current(payload)
           }
 
           // Trigger ring for relevant updates
@@ -114,7 +119,7 @@ export function useRealtimeEvents(onEvent?: (event: EventPayload) => void) {
         wsRef.current.close()
       }
     }
-  }, [addToast, onEvent])
+  }, [addToast])
 
   return { isConnected }
 }

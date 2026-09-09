@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Card } from '../components/ui/Card'
 import { Button } from '../components/ui/Button'
 import { api } from '../lib/api'
@@ -8,6 +8,7 @@ import { CalendarView } from '../components/CalendarView'
 import { Views } from 'react-big-calendar'
 import { useRealtimeEvents } from '../hooks/useRealtimeEvents'
 import { format } from 'date-fns'
+import { LiveClock } from '../components/LiveClock'
 
 type AppointmentDto = {
   id: number
@@ -53,6 +54,7 @@ function DoctorCalendarCard({ doctor }: { doctor: DoctorDto }) {
         defaultView={Views.DAY}
         heightClass="h-[560px]"
         showBookButton={false}
+        hideSidebar={true}
         customTitle={titleNode}
         customSubtitle={doctor.specialty || 'General Practice'}
       />
@@ -65,10 +67,11 @@ export default function ReceptionistDashboard() {
   const [appointments, setAppointments] = useState<AppointmentDto[]>([])
   const [layoutMode, setLayoutMode] = useState<'grid' | 'tabbed'>('grid')
   const [activeTabDoctorId, setActiveTabDoctorId] = useState<number | 'all'>('all')
+  const todayRef = useRef(new Date().getDate())
 
   const loadData = async () => {
     try {
-      const [doctorsRes, apptsRes] = await Promise.all([
+      const [doctorsRes, apptsRes, meRes] = await Promise.all([
         api.get('/doctors/', { params: { page_size: 50 } }),
         api.get('/appointments/', {
           params: {
@@ -76,9 +79,20 @@ export default function ReceptionistDashboard() {
             starts_at_before: new Date(new Date().setHours(23,59,59,999)).toISOString(),
             page_size: 500
           }
-        })
+        }),
+        api.get('/accounts/me/')
       ])
-      setDoctors(doctorsRes.data.results || doctorsRes.data)
+
+      const allDoctors = doctorsRes.data.results || doctorsRes.data
+      const myId = meRes.data?.id || 1
+      
+      // Simple logic to divide doctors among receptionists (assumes ~2 receptionists)
+      // This splits the doctors array in half based on whether the receptionist's ID is even or odd
+      const halfIndex = Math.ceil(allDoctors.length / 2)
+      const isEvenId = myId % 2 === 0
+      const myDoctors = isEvenId ? allDoctors.slice(halfIndex) : allDoctors.slice(0, halfIndex)
+
+      setDoctors(myDoctors)
       setAppointments(apptsRes.data.results || apptsRes.data)
     } catch (err) {
       console.error('Failed to load dashboard data', err)
@@ -87,6 +101,16 @@ export default function ReceptionistDashboard() {
 
   useEffect(() => {
     void loadData()
+
+    // Real-time midnight rollover check
+    const interval = setInterval(() => {
+      const currentDay = new Date().getDate()
+      if (todayRef.current !== currentDay) {
+        todayRef.current = currentDay
+        void loadData()
+      }
+    }, 60000)
+    return () => clearInterval(interval)
   }, [])
 
   useRealtimeEvents((payload) => {
@@ -108,6 +132,7 @@ export default function ReceptionistDashboard() {
           <h1 className="text-2xl font-bold tracking-tight text-slate-950">Reception Desk</h1>
           <p className="text-slate-500">Live clinic overview, daily bookings, and walk-in management.</p>
         </div>
+        <LiveClock />
       </div>
 
       {/* Metrics Row */}
@@ -172,7 +197,7 @@ export default function ReceptionistDashboard() {
                   <td colSpan={5} className="px-5 py-8 text-center text-slate-500 bg-white">No bookings found for today.</td>
                 </tr>
               ) : (
-                appointments.map((appt) => (
+                [...appointments].sort((a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime()).map((appt) => (
                   <tr key={appt.id} className="hover:bg-slate-50/50 transition-colors bg-white">
                     <td className="px-5 py-3 font-medium text-slate-900 whitespace-nowrap">
                       {format(new Date(appt.starts_at), 'hh:mm a')} - {format(new Date(appt.ends_at), 'hh:mm a')}
@@ -263,6 +288,7 @@ export default function ReceptionistDashboard() {
               defaultView={Views.WEEK}
               heightClass="h-[700px]"
               showBookButton={false}
+              hideSidebar={true}
             />
           </Card>
         </div>
